@@ -100,6 +100,7 @@ import {
   advanceTurn,
   botTurnDueAt,
   eliminateForTimeout,
+  removePlayerFromMatch,
   turnDeadlineAt,
   runPendingBotTurn,
   calculateNetWorth,
@@ -1642,5 +1643,55 @@ router.post("/rooms/:roomId/chat", async (req, res): Promise<void> => {
     }),
   );
 });
+
+export type RoomRemovalResult = "removed" | "room_closed" | "not_in_room";
+
+/**
+ * Admin tools: takes a real player out of one room.
+ * - Waiting room: their seat is freed; if they were the host, the room is closed.
+ * - Match in progress: they leave the match (assets back to the bank) and play goes on.
+ */
+export async function removePlayerFromRoom(room: RoomRow, playerId: number, reason: string): Promise<RoomRemovalResult> {
+  if (room.status === "finished") return "not_in_room";
+  const state = structuredClone(room.stateJson);
+  const gp = state.players.find((p) => p.playerId === playerId);
+  if (!gp) return "not_in_room";
+
+  if (room.status === "waiting") {
+    if (room.hostPlayerId === playerId) {
+      state.turnPhase = "finished";
+      addLog(state, "system", `Стіл закрито: ${reason}`);
+      await db
+        .update(roomsTable)
+        .set({ status: "finished", stateJson: state, finishedAt: new Date() })
+        .where(eq(roomsTable.id, room.id));
+      notifyRoomChanged(room.id);
+      return "room_closed";
+    }
+    state.players = state.players.filter((p) => p.id !== gp.id);
+    addLog(state, "system", `${gp.username}: ${reason}`);
+    await saveRoomState(room, state);
+    return "removed";
+  }
+
+  if (!removePlayerFromMatch(state, gp.id, reason)) return "not_in_room";
+  await saveRoomState(room, state);
+  return "removed";
+}
+
+/** Admin tools: shows a renamed player's new nickname in the rooms they are still in. */
+export async function renamePlayerInRooms(playerId: number, username: string): Promise<void> {
+  const rooms = await db.select().from(roomsTable).where(ne(roomsTable.status, "finished"));
+  for (const room of rooms) {
+    const state = structuredClone(room.stateJson);
+    const gp = state.players.find((p) => p.playerId === playerId);
+    if (!gp) continue;
+    gp.username = username;
+    if (room.hostPlayerId === playerId) {
+      await db.update(roomsTable).set({ hostUsername: username }).where(eq(roomsTable.id, room.id));
+    }
+    await saveRoomState({ ...room, hostUsername: room.hostPlayerId === playerId ? username : room.hostUsername }, state);
+  }
+}
 
 export default router;

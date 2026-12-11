@@ -32,6 +32,8 @@ export const playersTable = pgTable("players", {
   isBanned: boolean("is_banned").notNull().default(false),
   banReason: text("ban_reason"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Last request from this player (updated at most every few minutes). */
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
 });
 
 export const insertPlayerSchema = createInsertSchema(playersTable).omit({

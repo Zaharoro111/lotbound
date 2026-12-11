@@ -1242,6 +1242,42 @@ export function eliminateForTimeout(state: StoredRoomState): void {
   if ((state.turnPhase as string) !== "finished") advanceTurn(state);
 }
 
+/**
+ * Takes a player out of a running match (removed by an admin, or their profile
+ * was deleted). Their assets go back to the bank, their open trades and bids are
+ * cancelled, and the turn moves on if it was theirs. Returns false if there was
+ * nothing to do.
+ */
+export function removePlayerFromMatch(state: StoredRoomState, gamePlayerId: number, reason: string): boolean {
+  const gp = state.players.find((p) => p.id === gamePlayerId);
+  if (!gp || gp.isBankrupt || state.turnPhase === "finished") return false;
+  const wasCurrent = state.currentTurnGamePlayerId === gp.id;
+  const phaseBefore = state.turnPhase;
+
+  addLog(state, "system", `${gp.username}: ${reason}`);
+  for (const trade of state.pendingTrades) {
+    if (trade.status === "pending" && (trade.fromGamePlayerId === gp.id || trade.toGamePlayerId === gp.id)) {
+      trade.status = "declined";
+    }
+  }
+  if (state.activeAuction?.highestBidderId === gp.id) {
+    state.activeAuction.highestBidderId = null;
+    state.activeAuction.highestBidderName = null;
+  }
+
+  declarePlayerBankruptcy(state, gp);
+  if ((state.turnPhase as string) === "finished") return true;
+  if (wasCurrent) {
+    delete state.pendingEventCardChoice;
+    if (phaseBefore === "auction") state.activeAuction = null;
+    advanceTurn(state);
+  } else {
+    // Someone else's turn goes on exactly where it was.
+    state.turnPhase = phaseBefore;
+  }
+  return true;
+}
+
 /** Plays the waiting bot's whole turn, then passes the turn on. */
 export function runPendingBotTurn(state: StoredRoomState, creditLimit: number): void {
   if (!isBotTurnPending(state)) return;

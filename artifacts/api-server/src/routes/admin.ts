@@ -65,7 +65,7 @@ router.get("/admin/summary", async (req, res): Promise<void> => {
       mutedPlayersCount: allPlayers.filter((p) => p.isMuted).length,
       recentOrders: allOrders.slice(0, 15).map((o) => ({
         id: o.id,
-        playerId: o.playerId,
+        playerId: o.playerId ?? 0,
         username: o.username,
         itemId: o.itemId,
         itemName: o.itemName,

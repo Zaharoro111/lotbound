@@ -30,6 +30,7 @@ import {
   BOT_TURN_DELAY_MS,
   MIN_TURN_TIMER_SEC,
   eliminateForTimeout,
+  removePlayerFromMatch,
   turnDeadlineAt,
 } from "./monopoly-engine";
 
@@ -637,6 +638,53 @@ describe("turn timer", () => {
     eliminateForTimeout(s);
     assert.equal(s.turnPhase, "finished");
     assert.equal(s.winnerGamePlayerId, s.players[1].id);
+  });
+});
+
+describe("admin removes a player from a match", () => {
+  test("someone else's turn carries on untouched", () => {
+    const s = game([player(1), player(2), player(3)]);
+    const [current, , gone] = s.players;
+    const street = streetGroup(s)[0];
+    give(s, gone, [street]);
+    s.turnPhase = "action";
+    s.pendingTrades.push({ id: 1, fromGamePlayerId: current.id, fromUsername: "P1", toGamePlayerId: gone.id, toUsername: "P3", offerCash: 10, offerTileIndices: [], requestCash: 0, requestTileIndices: [], status: "pending" } as StoredRoomState["pendingTrades"][number]);
+
+    assert.equal(removePlayerFromMatch(s, gone.id, "removed"), true);
+    assert.equal(gone.isBankrupt, true);
+    assert.equal(s.board[street.index].ownerPlayerId, null, "assets go back to the bank");
+    assert.equal(s.currentTurnGamePlayerId, current.id);
+    assert.equal(s.turnPhase, "action", "the current player's phase is kept");
+    assert.equal(s.pendingTrades[0].status, "declined", "their trades are cancelled");
+  });
+
+  test("removing the current player passes the turn on", () => {
+    const s = game([player(1), player(2), player(3)]);
+    const [current, next] = s.players;
+    s.turnPhase = "auction";
+    s.activeAuction = { tileIndex: 1, tileKey: "x", currentBid: 10, highestBidderId: next.id, highestBidderName: "P2", minIncrement: 1, endsAt: new Date().toISOString() };
+    removePlayerFromMatch(s, current.id, "removed");
+    assert.equal(s.currentTurnGamePlayerId, next.id);
+    assert.equal(s.turnPhase, "roll");
+    assert.equal(s.activeAuction, null);
+  });
+
+  test("their bid is withdrawn from someone else's auction", () => {
+    const s = game([player(1), player(2), player(3)]);
+    const bidder = s.players[2];
+    s.turnPhase = "auction";
+    s.activeAuction = { tileIndex: 1, tileKey: "x", currentBid: 10, highestBidderId: bidder.id, highestBidderName: "P3", minIncrement: 1, endsAt: new Date().toISOString() };
+    removePlayerFromMatch(s, bidder.id, "removed");
+    assert.equal(s.turnPhase, "auction");
+    assert.equal(s.activeAuction?.highestBidderId, null);
+  });
+
+  test("the last player left wins; removing twice does nothing", () => {
+    const s = game();
+    assert.equal(removePlayerFromMatch(s, 2, "removed"), true);
+    assert.equal(s.turnPhase, "finished");
+    assert.equal(s.winnerGamePlayerId, 1);
+    assert.equal(removePlayerFromMatch(s, 2, "removed"), false);
   });
 });
 

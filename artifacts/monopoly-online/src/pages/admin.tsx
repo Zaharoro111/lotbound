@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Ban, Crown, DollarSign, Lock, MicOff, Pencil, Plus, Search, ShieldCheck, Users, Swords, XCircle, ScrollText } from "lucide-react";
+import { Ban, Crown, DollarSign, Lock, MicOff, Pencil, Plus, ShieldCheck, Users, Swords, XCircle, ScrollText } from "lucide-react";
 import {
-  useGetCurrentPlayer, useGetAdminSummary, useListAdminPlayers, useModeratePlayer, useListRooms, useForceCloseRoom, useListStoreItems,
-  useCreateStoreItem, useUpdateStoreItem, useListAuditLogs, getGetAdminSummaryQueryKey, getListAdminPlayersQueryKey, getListRoomsQueryKey,
-  getListStoreItemsQueryKey, getListAuditLogsQueryKey, type PlayerProfile, type StoreItem, type StoreItemCategory, type UserRole,
+  useGetCurrentPlayer, useGetAdminSummary, useListRooms, useForceCloseRoom, useListStoreItems,
+  useCreateStoreItem, useUpdateStoreItem, useListAuditLogs, getGetAdminSummaryQueryKey, getListRoomsQueryKey,
+  getListStoreItemsQueryKey, getListAuditLogsQueryKey, type StoreItem, type StoreItemCategory,
 } from "@workspace/api-client-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -18,12 +18,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n-context";
 import type { TKey } from "@/lib/i18n";
-import { PageHeader, Avatar, errMsg } from "@/components/shell";
+import { PageHeader, errMsg } from "@/components/shell";
 import { CATS } from "@/pages/store";
 import { cn } from "@/lib/utils";
+import { useAdminT } from "@/lib/admin-i18n";
+import { PlayerDirectory } from "@/components/admin/player-manager";
+import { GameTools } from "@/components/admin/game-tools";
 
 export default function Admin() {
   const { t } = useI18n();
+  const { at } = useAdminT();
   const { data: me, isLoading } = useGetCurrentPlayer();
   if (isLoading) return <div className="mx-auto max-w-6xl px-4 py-10"><Skeleton className="h-96" /></div>;
   const staff = me && me.role !== "player";
@@ -44,12 +48,14 @@ export default function Admin() {
             {(["overview", "players", "rooms", "store", "audit"] as const).map((v) => (
               <TabsTrigger key={v} value={v} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid={`tab-admin-${v}`}>{t(`a_${v}` as TKey)}</TabsTrigger>
             ))}
+            <TabsTrigger value="tools" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-tools">{at("tab_tools")}</TabsTrigger>
           </TabsList>
           <TabsContent value="overview" className="mt-5"><Overview /></TabsContent>
-          <TabsContent value="players" className="mt-5"><PlayersAdmin isAdmin={me.role === "admin"} /></TabsContent>
+          <TabsContent value="players" className="mt-5"><PlayerDirectory isAdmin={me.role === "admin"} /></TabsContent>
           <TabsContent value="rooms" className="mt-5"><RoomsAdmin /></TabsContent>
           <TabsContent value="store" className="mt-5"><StoreAdmin /></TabsContent>
           <TabsContent value="audit" className="mt-5"><Audit /></TabsContent>
+          <TabsContent value="tools" className="mt-5"><GameTools isAdmin={me.role === "admin"} /></TabsContent>
         </Tabs>
       )}
     </div>
@@ -86,96 +92,6 @@ function Overview() {
         ))}
       </Table>
     </>
-  );
-}
-
-function PlayersAdmin({ isAdmin }: { isAdmin: boolean }) {
-  const { t, fmt } = useI18n();
-  const [q, setQ] = useState("");
-  const params = q.trim() ? { search: q.trim() } : undefined;
-  const players = useListAdminPlayers(params, { query: { queryKey: getListAdminPlayersQueryKey(params) } });
-  const [target, setTarget] = useState<PlayerProfile | null>(null);
-  return (
-    <>
-      <div className="relative max-w-sm mb-4">
-        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input className="ps-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search_players")} data-testid="input-search-players" />
-      </div>
-      {players.isLoading ? <Skeleton className="h-64" /> : (
-        <Table head={[t("player"), t("role"), t("rating"), t("coins"), t("gems"), "", ""]}>
-          {(players.data ?? []).map((p) => (
-            <tr key={p.id} className="border-b border-border/50 hover:bg-muted/30" data-testid={`row-admin-player-${p.id}`}>
-              <td className="p-3"><div className="flex items-center gap-2"><Avatar name={p.username} vip={p.isVip} size={28} avatar={p.equippedAvatar} frame={p.equippedAvatarFrame} effect={p.equippedAvatarEffect} /><span className="font-semibold">{p.username}</span></div></td>
-              <td className="p-3 text-xs">{t(`role_${p.role}` as TKey)}</td>
-              <td className="p-3 font-mono">{p.rating}</td><td className="p-3 font-mono">{fmt(p.coins)}</td><td className="p-3 font-mono">{fmt(p.gems)}</td>
-              <td className="p-3"><div className="flex gap-1">
-                {p.isBanned && <span className="text-[10px] px-1.5 py-0.5 rounded bg-destructive/15 text-destructive font-bold">{t("banned")}</span>}
-                {p.isMuted && <span className="text-[10px] px-1.5 py-0.5 rounded bg-secondary/15 text-secondary font-bold">{t("muted")}</span>}
-                {p.isVip && <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary font-bold">VIP</span>}
-              </div></td>
-              <td className="p-3 text-end"><button onClick={() => setTarget(p)} className="h-8 px-3 rounded-md border border-border text-xs font-bold hover:border-primary hover:text-primary" data-testid={`button-moderate-${p.id}`}>{t("moderate")}</button></td>
-            </tr>
-          ))}
-        </Table>
-      )}
-      {target && <ModerateDialog player={target} isAdmin={isAdmin} onClose={() => setTarget(null)} />}
-    </>
-  );
-}
-
-function ModerateDialog({ player, isAdmin, onClose }: { player: PlayerProfile; isAdmin: boolean; onClose: () => void }) {
-  const { t } = useI18n();
-  const { toast } = useToast();
-  const qc = useQueryClient();
-  const [f, setF] = useState({ role: player.role as UserRole, isBanned: player.isBanned, banReason: player.banReason ?? "", isMuted: player.isMuted, adjustCoins: 0, adjustGems: 0, grantVipDays: 0, reason: "" });
-  const mod = useModeratePlayer({ mutation: {
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: getListAdminPlayersQueryKey() });
-      qc.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() });
-      qc.invalidateQueries({ queryKey: getListAuditLogsQueryKey() });
-      toast({ title: t("saved") }); onClose();
-    },
-    onError: (e) => toast({ title: errMsg(e), variant: "destructive" }),
-  } });
-  const submit = () => {
-    if (!f.reason.trim()) { toast({ title: t("reason_required"), variant: "destructive" }); return; }
-    mod.mutate({ playerId: player.id, data: {
-      ...(isAdmin && f.role !== player.role ? { role: f.role } : {}),
-      isBanned: f.isBanned, banReason: f.isBanned ? f.banReason || f.reason : null, isMuted: f.isMuted,
-      ...(isAdmin && f.adjustCoins ? { adjustCoins: f.adjustCoins } : {}),
-      ...(isAdmin && f.adjustGems ? { adjustGems: f.adjustGems } : {}),
-      ...(isAdmin && f.grantVipDays ? { grantVipDays: f.grantVipDays } : {}),
-      reason: f.reason.trim(),
-    } });
-  };
-  return (
-    <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle className="font-display flex items-center gap-2"><Avatar name={player.username} size={30} avatar={player.equippedAvatar} frame={player.equippedAvatarFrame} effect={player.equippedAvatarEffect} />{player.username}</DialogTitle></DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="panel p-3 flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-1.5"><Ban className="h-4 w-4 text-destructive" />{t("ban")}</span><Switch checked={f.isBanned} onCheckedChange={(v) => setF({ ...f, isBanned: v })} data-testid="switch-ban" /></label>
-          <label className="panel p-3 flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-1.5"><MicOff className="h-4 w-4 text-secondary" />{t("mute")}</span><Switch checked={f.isMuted} onCheckedChange={(v) => setF({ ...f, isMuted: v })} data-testid="switch-mute" /></label>
-        </div>
-        {isAdmin && (
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2"><Label className="text-xs">{t("role")}</Label>
-              <Select value={f.role} onValueChange={(v) => setF({ ...f, role: v as UserRole })}>
-                <SelectTrigger className="mt-1" data-testid="select-role"><SelectValue /></SelectTrigger>
-                <SelectContent>{(["player", "moderator", "admin"] as const).map((r) => <SelectItem key={r} value={r}>{t(`role_${r}` as TKey)}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div><Label className="text-xs">{t("adjust_coins")}</Label><Input type="number" className="mt-1 font-mono" value={f.adjustCoins} onChange={(e) => setF({ ...f, adjustCoins: Number(e.target.value) })} data-testid="input-adjust-coins" /></div>
-            <div><Label className="text-xs">{t("adjust_gems")}</Label><Input type="number" className="mt-1 font-mono" value={f.adjustGems} onChange={(e) => setF({ ...f, adjustGems: Number(e.target.value) })} data-testid="input-adjust-gems" /></div>
-            <div className="col-span-2"><Label className="text-xs">{t("grant_vip")}</Label><Input type="number" min={0} className="mt-1 font-mono" value={f.grantVipDays} onChange={(e) => setF({ ...f, grantVipDays: Number(e.target.value) })} data-testid="input-grant-vip" /></div>
-          </div>
-        )}
-        <div><Label className="text-xs">{t("reason")} *</Label><Textarea className="mt-1" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} data-testid="input-mod-reason" /></div>
-        <DialogFooter className="gap-2">
-          <button onClick={onClose} className="h-10 px-4 rounded-md border border-border">{t("cancel")}</button>
-          <button onClick={submit} disabled={mod.isPending} className="gold-btn h-10 px-6 rounded-md font-bold disabled:opacity-50" data-testid="button-apply-moderation">{t("apply")}</button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

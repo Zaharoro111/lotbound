@@ -24,7 +24,8 @@ export const storeItemsTable = pgTable("store_items", {
 
 export const donationOrdersTable = pgTable("donation_orders", {
   id: serial("id").primaryKey(),
-  playerId: integer("player_id").notNull().references(() => playersTable.id),
+  // Null once the player's profile is deleted; the order stays for revenue history.
+  playerId: integer("player_id").references(() => playersTable.id, { onDelete: "set null" }),
   username: text("username").notNull(),
   itemId: integer("item_id").notNull().references(() => storeItemsTable.id),
   itemName: text("item_name").notNull(),

@@ -13,6 +13,28 @@ const INDEXES = [
   `CREATE INDEX IF NOT EXISTS room_chat_messages_room_id_idx ON room_chat_messages (room_id, id)`,
 ];
 
+/**
+ * Columns and tables added after the first release. `drizzle-kit push` also
+ * creates them on Docker hosts, but these idempotent statements make sure the
+ * server never starts against an older database (e.g. on Replit).
+ */
+const SCHEMA = [
+  `ALTER TABLE players ADD COLUMN IF NOT EXISTS last_seen_at timestamptz`,
+  `ALTER TABLE donation_orders ALTER COLUMN player_id DROP NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS site_settings (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`,
+];
+
+/** Runs before the server accepts requests. */
+export async function ensureSchema(): Promise<void> {
+  for (const statement of SCHEMA) {
+    try {
+      await pool.query(statement);
+    } catch (err) {
+      logger.error({ err, statement }, "Could not update the database schema");
+    }
+  }
+}
+
 export async function ensureIndexes(): Promise<void> {
   for (const statement of INDEXES) {
     try {

@@ -6,6 +6,7 @@ import { ensureSeeded } from "./seed";
 import { logger } from "./logger";
 
 export const SESSION_COOKIE = "monopoly_player_id";
+const LAST_SEEN_STEP_MS = 5 * 60_000;
 
 /**
  * The session cookie holds "<playerId>.<signature>". The signature is an HMAC
@@ -85,6 +86,14 @@ export async function getActivePlayer(req: Request, res?: Response): Promise<Pla
     .where(eq(playersTable.id, parsedId));
   if (!found) throw new SessionRequiredError();
   if (upgradeLegacy && res && !res.headersSent) setPlayerSession(res, found.id);
+  // "Last seen" for the admin panel; written at most every 5 minutes per player.
+  if (!found.lastSeenAt || Date.now() - found.lastSeenAt.getTime() > LAST_SEEN_STEP_MS) {
+    void db
+      .update(playersTable)
+      .set({ lastSeenAt: new Date() })
+      .where(eq(playersTable.id, found.id))
+      .catch((err: unknown) => logger.warn({ err }, "Could not update last seen time"));
+  }
   return found;
 }
 

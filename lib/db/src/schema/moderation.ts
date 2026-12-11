@@ -12,3 +12,10 @@ export const moderationLogsTable = pgTable("moderation_logs", {
 });
 
 export type ModerationLogRow = typeof moderationLogsTable.$inferSelect;
+
+/** Small key/value store for game-wide settings (e.g. the lobby announcement). */
+export const siteSettingsTable = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

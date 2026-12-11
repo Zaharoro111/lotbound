@@ -1,0 +1,118 @@
+import { useI18n } from "@/lib/i18n-context";
+
+/**
+ * Texts of the extended admin tools. Only the owner and moderators see them, so
+ * they come in Ukrainian, Russian and English; other languages show English.
+ */
+const en = {
+  tab_tools: "Game tools",
+  filter_all: "All", filter_online: "Online now", filter_banned: "Banned", filter_muted: "Muted", filter_vip: "VIP", filter_staff: "Staff", filter_inactive: "Inactive",
+  sort_by: "Sort", sort_last_seen: "Last seen", sort_rating: "Rating", sort_created: "Newest", sort_games: "Most games", sort_name: "Name",
+  inactive_days: "Inactive for (days)",
+  found: "Found",
+  last_seen: "Last seen", never: "never", joined: "Joined", in_rooms: "In rooms",
+  manage: "Manage",
+  tab_profile: "Profile", tab_moderation: "Moderation", tab_actions: "Actions",
+  games: "Games", wins: "Wins", level: "Level", clan: "Clan", none: "—", purchases: "Purchases",
+  active_rooms: "Rooms right now", no_active_rooms: "Not in any room now.",
+  host: "host", eliminated: "out", status_waiting: "waiting", status_playing: "playing",
+  open_room: "Open", kick: "Remove from room",
+  history: "Moderation history", no_history: "No moderation actions yet.",
+  reason: "Reason (saved in the audit log)", reason_hint: "At least 2 characters",
+  rename: "Change nickname", new_nickname: "New nickname", rename_done: "Nickname changed",
+  reset_stats: "Reset rating, wins and games", reset_stats_hint: "Rating becomes 1000, wins and games 0. Coins and items stay.", reset_done: "Statistics reset",
+  close_rooms: "Close the tables this player hosts", close_rooms_done: "Tables closed",
+  delete_profile: "Delete profile", delete_hint: "The player leaves all rooms, their nickname becomes free, and the profile cannot be restored. Match history and purchases stay.",
+  delete_confirm_title: "Delete this profile for good?", delete_confirm_type: "Type the nickname to confirm", deleted: "Profile deleted",
+  admin_only: "Admins only",
+  kick_done: "Player removed from the room",
+  announcement: "Announcement for all players", announcement_hint: "Shown at the top of every page until you remove it. Up to 500 characters.",
+  tone: "Style", tone_info: "Info", tone_success: "Good news", tone_warning: "Warning",
+  publish: "Publish", remove: "Remove", published: "Announcement published", removed: "Announcement removed", current: "Live now",
+  cleanup: "Clean up inactive profiles", cleanup_hint: "Deletes profiles nobody has used for the chosen number of days. Never touches staff, active VIPs, players who paid, or anyone seated at a table.",
+  cleanup_check: "Check", cleanup_found: "Profiles to delete", cleanup_run: "Delete them", cleanup_done: "Profiles deleted", cleanup_none: "Nothing to clean up.",
+  confirm: "Confirm", cancel: "Cancel",
+  ago_now: "just now", ago_min: "min ago", ago_h: "h ago", ago_d: "d ago",
+};
+
+type AdminDict = typeof en;
+export type AdminKey = keyof AdminDict;
+
+const uk: AdminDict = {
+  tab_tools: "Інструменти гри",
+  filter_all: "Усі", filter_online: "Зараз онлайн", filter_banned: "Заблоковані", filter_muted: "Без чату", filter_vip: "VIP", filter_staff: "Команда", filter_inactive: "Неактивні",
+  sort_by: "Сортування", sort_last_seen: "Останній вхід", sort_rating: "Рейтинг", sort_created: "Нові", sort_games: "Найбільше ігор", sort_name: "Нікнейм",
+  inactive_days: "Неактивні понад (днів)",
+  found: "Знайдено",
+  last_seen: "Останній вхід", never: "ніколи", joined: "Зареєстрований", in_rooms: "У кімнатах",
+  manage: "Керувати",
+  tab_profile: "Профіль", tab_moderation: "Модерація", tab_actions: "Дії",
+  games: "Ігор", wins: "Перемог", level: "Рівень", clan: "Клан", none: "—", purchases: "Покупки",
+  active_rooms: "Зараз у кімнатах", no_active_rooms: "Зараз не грає в жодній кімнаті.",
+  host: "хост", eliminated: "вибув", status_waiting: "очікування", status_playing: "гра",
+  open_room: "Відкрити", kick: "Вилучити з кімнати",
+  history: "Історія модерації", no_history: "Ще не було дій модерації.",
+  reason: "Причина (зберігається в журналі аудиту)", reason_hint: "Щонайменше 2 символи",
+  rename: "Змінити нікнейм", new_nickname: "Новий нікнейм", rename_done: "Нікнейм змінено",
+  reset_stats: "Скинути рейтинг, перемоги та ігри", reset_stats_hint: "Рейтинг стане 1000, перемоги та ігри — 0. Монети й предмети залишаться.", reset_done: "Статистику скинуто",
+  close_rooms: "Закрити столи, які створив гравець", close_rooms_done: "Столи закрито",
+  delete_profile: "Видалити профіль", delete_hint: "Гравець вийде з усіх кімнат, його нікнейм звільниться, а профіль не можна буде відновити. Історія матчів і покупок збережеться.",
+  delete_confirm_title: "Видалити цей профіль назавжди?", delete_confirm_type: "Введіть нікнейм для підтвердження", deleted: "Профіль видалено",
+  admin_only: "Лише для адміністратора",
+  kick_done: "Гравця вилучено з кімнати",
+  announcement: "Оголошення для всіх гравців", announcement_hint: "Показується вгорі кожної сторінки, доки ви його не приберете. До 500 символів.",
+  tone: "Вигляд", tone_info: "Інформація", tone_success: "Гарна новина", tone_warning: "Попередження",
+  publish: "Опублікувати", remove: "Прибрати", published: "Оголошення опубліковано", removed: "Оголошення прибрано", current: "Зараз показується",
+  cleanup: "Очищення неактивних профілів", cleanup_hint: "Видаляє профілі, якими не користувалися вказану кількість днів. Не чіпає команду, активних VIP, гравців, які платили, і тих, хто зараз за столом.",
+  cleanup_check: "Перевірити", cleanup_found: "Профілів до видалення", cleanup_run: "Видалити їх", cleanup_done: "Профілі видалено", cleanup_none: "Нічого очищати.",
+  confirm: "Підтвердити", cancel: "Скасувати",
+  ago_now: "щойно", ago_min: "хв тому", ago_h: "год тому", ago_d: "дн тому",
+};
+
+const ru: AdminDict = {
+  tab_tools: "Инструменты игры",
+  filter_all: "Все", filter_online: "Сейчас онлайн", filter_banned: "Заблокированы", filter_muted: "Без чата", filter_vip: "VIP", filter_staff: "Команда", filter_inactive: "Неактивные",
+  sort_by: "Сортировка", sort_last_seen: "Последний вход", sort_rating: "Рейтинг", sort_created: "Новые", sort_games: "Больше всего игр", sort_name: "Никнейм",
+  inactive_days: "Неактивны более (дней)",
+  found: "Найдено",
+  last_seen: "Последний вход", never: "никогда", joined: "Зарегистрирован", in_rooms: "В комнатах",
+  manage: "Управлять",
+  tab_profile: "Профиль", tab_moderation: "Модерация", tab_actions: "Действия",
+  games: "Игр", wins: "Побед", level: "Уровень", clan: "Клан", none: "—", purchases: "Покупки",
+  active_rooms: "Сейчас в комнатах", no_active_rooms: "Сейчас не играет ни в одной комнате.",
+  host: "хост", eliminated: "выбыл", status_waiting: "ожидание", status_playing: "игра",
+  open_room: "Открыть", kick: "Убрать из комнаты",
+  history: "История модерации", no_history: "Действий модерации ещё не было.",
+  reason: "Причина (сохраняется в журнале аудита)", reason_hint: "Минимум 2 символа",
+  rename: "Сменить никнейм", new_nickname: "Новый никнейм", rename_done: "Никнейм изменён",
+  reset_stats: "Сбросить рейтинг, победы и игры", reset_stats_hint: "Рейтинг станет 1000, победы и игры — 0. Монеты и предметы останутся.", reset_done: "Статистика сброшена",
+  close_rooms: "Закрыть столы, созданные игроком", close_rooms_done: "Столы закрыты",
+  delete_profile: "Удалить профиль", delete_hint: "Игрок выйдет из всех комнат, его никнейм освободится, а профиль нельзя будет восстановить. История матчей и покупок сохранится.",
+  delete_confirm_title: "Удалить этот профиль навсегда?", delete_confirm_type: "Введите никнейм для подтверждения", deleted: "Профиль удалён",
+  admin_only: "Только для администратора",
+  kick_done: "Игрок убран из комнаты",
+  announcement: "Объявление для всех игроков", announcement_hint: "Показывается вверху каждой страницы, пока вы его не уберёте. До 500 символов.",
+  tone: "Вид", tone_info: "Информация", tone_success: "Хорошая новость", tone_warning: "Предупреждение",
+  publish: "Опубликовать", remove: "Убрать", published: "Объявление опубликовано", removed: "Объявление убрано", current: "Сейчас показывается",
+  cleanup: "Очистка неактивных профилей", cleanup_hint: "Удаляет профили, которыми не пользовались указанное число дней. Не трогает команду, активных VIP, платящих игроков и тех, кто сейчас за столом.",
+  cleanup_check: "Проверить", cleanup_found: "Профилей к удалению", cleanup_run: "Удалить их", cleanup_done: "Профили удалены", cleanup_none: "Нечего очищать.",
+  confirm: "Подтвердить", cancel: "Отмена",
+  ago_now: "только что", ago_min: "мин назад", ago_h: "ч назад", ago_d: "дн назад",
+};
+
+const DICTS: Partial<Record<string, AdminDict>> = { uk, ru, en };
+
+export function useAdminT() {
+  const { lang } = useI18n();
+  const d = DICTS[lang] ?? en;
+  const at = (key: AdminKey) => d[key];
+  const ago = (iso: string | null): string => {
+    if (!iso) return d.never;
+    const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+    if (minutes < 2) return d.ago_now;
+    if (minutes < 60) return `${minutes} ${d.ago_min}`;
+    if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} ${d.ago_h}`;
+    return `${Math.floor(minutes / 1440)} ${d.ago_d}`;
+  };
+  return { at, ago };
+}

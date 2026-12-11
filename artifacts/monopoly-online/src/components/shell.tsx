@@ -9,6 +9,8 @@ import { AvatarArtwork } from "@/components/avatar-artwork";
 import { cn } from "@/lib/utils";
 
 // The help center carries long articles in six languages; it loads on its own.
+import { AnnouncementBanner } from "@/components/announcement-banner";
+
 const HelpCenter = lazy(() => import("@/components/help-center").then((m) => ({ default: m.HelpCenter })));
 
 function HelpCenterPlaceholder() {
@@ -54,13 +56,14 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto max-w-[1500px] px-3 sm:px-6 h-16 flex items-center gap-4">
           <Logo />
-          <nav className="hidden md:flex items-center gap-1 ms-4">
+          <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 ms-2 xl:ms-4 min-w-0">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} data-testid={`link-nav-${n.href.slice(1) || "lobby"}`}
-                className={cn("relative px-3.5 py-2 rounded-md text-sm font-semibold flex items-center gap-2 transition-colors",
+              <Link key={n.href} href={n.href} data-testid={`link-nav-${n.href.slice(1) || "lobby"}`} title={n.label} aria-label={n.label}
+                className={cn("relative px-2.5 xl:px-3.5 py-2 rounded-md text-sm font-semibold flex items-center gap-2 transition-colors",
                   active(n.href) ? "text-foreground bg-muted" : "text-muted-foreground hover:text-foreground")}>
                 <n.icon className={cn("h-4 w-4", active(n.href) && "text-primary")} />
-                {n.label}
+                {/* Labels only where they fit; narrower windows show the icons (names on hover). */}
+                <span className="hidden xl:inline">{n.label}</span>
                 {active(n.href) && <span className="absolute inset-x-3 -bottom-[13px] h-[2px] bg-primary rounded-full" />}
               </Link>
             ))}
@@ -92,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {me && (
               <Link href="/settings" className="flex items-center gap-2" data-testid="link-profile">
                 <Avatar name={me.username} vip={me.isVip} avatar={me.equippedAvatar} frame={me.equippedAvatarFrame} effect={me.equippedAvatarEffect} />
-                <div className="hidden lg:block leading-tight">
+                <div className="hidden 2xl:block leading-tight">
                   <div className="text-sm font-bold flex items-center gap-1"><span className={nicknameEffectClass(me.equippedNicknameEffect)}>{me.username}</span>{me.isVip && <Crown className="h-3.5 w-3.5 text-primary" />}</div>
                   <div className="text-[11px] text-muted-foreground">{t("level")} {me.level} · {me.rating}</div>
                 </div>
@@ -101,6 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+      {!isGame && <AnnouncementBanner />}
       <main className={cn("flex-1", isGame ? "pb-3" : "pb-20 md:pb-0")}>{children}</main>
       {!isGame && <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur grid" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
         {nav.map((n) => (

@@ -1,6 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { ensureIndexes } from "./lib/ensure-indexes";
+import { ensureIndexes, ensureSchema } from "./lib/ensure-indexes";
 
 const rawPort = process.env["PORT"];
 
@@ -15,6 +15,8 @@ const port = Number(rawPort);
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
+
+await ensureSchema();
 
 app.listen(port, (err) => {
   if (err) {
