@@ -1,0 +1,149 @@
+import { pgTable, serial, text, integer, boolean, timestamp, jsonb, index } from "drizzle-orm/pg-core";
+import { playersTable } from "./players";
+
+export interface StoredGamePlayer {
+  id: number;
+  playerId: number | null;
+  username: string;
+  isBot: boolean;
+  color: string;
+  position: number;
+  cash: number;
+  debt: number;
+  loanInterestDue: number;
+  inJail: boolean;
+  jailTurns: number;
+  isBankrupt: boolean;
+  isVip: boolean;
+  activeTitle: string;
+  tokenSkin: string;
+  diceSkin: string;
+  nicknameEffect?: string;
+  avatarEffect?: string;
+  avatarFrame?: string;
+  avatar?: string;
+  lastBuildTurnNumber?: number;
+  skipNextTurn?: boolean;
+  moveBackwardNextTurn?: boolean;
+  moveBackwardOnNextMove?: boolean;
+}
+
+export interface StoredBoardTile {
+  index: number;
+  key: string;
+  type: "go" | "property" | "railroad" | "utility" | "tax" | "chance" | "event" | "jail" | "free_parking" | "go_to_jail" | "skip" | "back" | "casino" | "property_gamble" | "jackpot";
+  colorGroup: string;
+  price: number;
+  baseRent: number;
+  houseCost: number;
+  ownerPlayerId: number | null;
+  houses: number;
+  isMortgaged: boolean;
+}
+
+export interface StoredAuctionState {
+  tileIndex: number;
+  tileKey: string;
+  currentBid: number;
+  highestBidderId: number | null;
+  highestBidderName: string | null;
+  minIncrement: number;
+  endsAt: string;
+}
+
+export interface StoredTradeOffer {
+  id: number;
+  fromGamePlayerId: number;
+  fromUsername: string;
+  toGamePlayerId: number;
+  toUsername: string;
+  offerCash: number;
+  offerTileIndices: number[];
+  requestCash: number;
+  requestTileIndices: number[];
+  status: "pending" | "accepted" | "declined";
+}
+
+export interface StoredEventCard {
+  key: string;
+  title: string;
+  description: string;
+  playerId: number;
+}
+
+export interface StoredEventCardChoice {
+  playerId: number;
+  cardKeys: string[];
+}
+
+export interface StoredGameLogEntry {
+  id: number;
+  text: string;
+  type: "roll" | "buy" | "rent" | "auction" | "loan" | "trade" | "event" | "system";
+  createdAt: string;
+  eventCard?: StoredEventCard;
+}
+
+export interface StoredRoomState {
+  players: StoredGamePlayer[];
+  board: StoredBoardTile[];
+  jackpotPool?: number;
+  currentTurnGamePlayerId: number | null;
+  turnPhase: "waiting" | "roll" | "action" | "auction" | "event_card_choice" | "end_turn" | "finished";
+  lastDice: number[];
+  turnNumber: number;
+  turnStartedAt?: string;
+  /** When the match itself began (not when the room was created). */
+  matchStartedAt?: string;
+  winnerGamePlayerId: number | null;
+  activeAuction: StoredAuctionState | null;
+  pendingEventCardChoice?: StoredEventCardChoice;
+  nextRollOverride?: { gamePlayerId: number; total: number };
+  pendingTrades: StoredTradeOffer[];
+  recentEvents: StoredGameLogEntry[];
+  nextLogId: number;
+  nextTradeId: number;
+}
+
+export const roomsTable = pgTable("rooms", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  hostPlayerId: integer("host_player_id").notNull().references(() => playersTable.id),
+  hostUsername: text("host_username").notNull(),
+  status: text("status").notNull().default("waiting"),
+  maxPlayers: integer("max_players").notNull().default(4),
+  isPrivate: boolean("is_private").notNull().default(false),
+  password: text("password"),
+  isRanked: boolean("is_ranked").notNull().default(true),
+  roomMode: text("room_mode").notNull().default("classic"),
+  startingCash: integer("starting_cash").notNull().default(2000000),
+  creditLimit: integer("credit_limit").notNull().default(1000000),
+  turnTimerSec: integer("turn_timer_sec").notNull().default(60),
+  stateJson: jsonb("state_json").$type<StoredRoomState>().notNull(),
+  winnerUsername: text("winner_username"),
+  winnerNetWorth: integer("winner_net_worth"),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  // Lobby: active rooms, newest finished rooms, and the viewer's own finished rooms.
+  index("rooms_status_created_idx").on(table.status, table.createdAt),
+  index("rooms_host_status_idx").on(table.hostPlayerId, table.status),
+]);
+
+export const roomChatMessagesTable = pgTable("room_chat_messages", {
+  id: serial("id").primaryKey(),
+  roomId: integer("room_id").notNull().references(() => roomsTable.id, { onDelete: "cascade" }),
+  playerId: integer("player_id").notNull().references(() => playersTable.id),
+  username: text("username").notNull(),
+  isVip: boolean("is_vip").notNull().default(false),
+  role: text("role").notNull().default("player"),
+  text: text("text").notNull(),
+  isDeleted: boolean("is_deleted").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  // Every room update reads that room's latest messages.
+  index("room_chat_messages_room_id_idx").on(table.roomId, table.id),
+]);
+
+export type RoomRow = typeof roomsTable.$inferSelect;
+export type RoomChatMessageRow = typeof roomChatMessagesTable.$inferSelect;

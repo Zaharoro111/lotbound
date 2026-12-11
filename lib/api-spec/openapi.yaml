@@ -1,0 +1,2558 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Монополія Онлайн — API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: player
+    description: Current player profile and settings
+  - name: lobby
+    description: Lobby overview, leaderboard, and titles
+  - name: rooms
+    description: Game rooms and real-time Monopoly economy
+  - name: store
+    description: Balanced donation store and cosmetics
+  - name: clans
+    description: Clans and weekly team tournaments
+  - name: admin
+    description: Moderator and administrator panel
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /me:
+    get:
+      operationId: getCurrentPlayer
+      tags: [player]
+      summary: Get current player profile and settings
+      responses:
+        "200":
+          description: Current player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfile"
+    patch:
+      operationId: updateCurrentPlayer
+      tags: [player]
+      summary: Update profile settings, language, or equipped cosmetics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlayerProfileUpdate"
+      responses:
+        "200":
+          description: Updated player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfile"
+
+  /auth/session:
+    post:
+      operationId: switchPlayerSession
+      tags: [player]
+      summary: Switch or create a player session by username
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionSwitchInput"
+      responses:
+        "200":
+          description: Active player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfile"
+
+  /auth/guest:
+    post:
+      operationId: createGuestSession
+      tags: [player]
+      summary: Create a separate guest player session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestSessionInput"
+      responses:
+        "200":
+          description: New guest profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfile"
+        "409":
+          description: Guest username is already taken
+
+  /rewards/weekly:
+    get:
+      operationId: getWeeklyCheckin
+      tags: [player]
+      summary: Get the current weekly check-in calendar
+      responses:
+        "200":
+          description: Weekly check-in status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyCheckinState"
+
+  /rewards/weekly/claim:
+    post:
+      operationId: claimWeeklyCheckin
+      tags: [player]
+      summary: Claim today's weekly check-in reward
+      responses:
+        "200":
+          description: Current state and amount awarded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyCheckinClaimResult"
+
+  /battle-pass:
+    get:
+      operationId: getBattlePass
+      tags: [player]
+      summary: Get battle pass tasks, progress, and reward tracks
+      responses:
+        "200":
+          description: Current battle pass season state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BattlePassOverview"
+
+  /overview:
+    get:
+      operationId: getLobbyOverview
+      tags: [lobby]
+      summary: Get live lobby summary and recent winners
+      responses:
+        "200":
+          description: Lobby overview metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LobbyOverview"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [lobby]
+      summary: Get weekly leaderboard and all 16 unique titles
+      responses:
+        "200":
+          description: Weekly leaderboard and titles catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardResponse"
+
+  /rooms:
+    get:
+      operationId: listRooms
+      tags: [rooms]
+      summary: List all game rooms
+      responses:
+        "200":
+          description: List of game rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameRoomSummary"
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a new Monopoly room (2-7 players with optional bots)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomCreateInput"
+      responses:
+        "201":
+          description: Created game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/finished:
+    delete:
+      operationId: cleanupFinishedRooms
+      tags: [rooms]
+      summary: Permanently delete all finished rooms hosted by the current player
+      responses:
+        "200":
+          description: Number of finished rooms permanently deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomCleanupResult"
+
+  /rooms/{roomId}:
+    get:
+      operationId: getRoomState
+      tags: [rooms]
+      summary: Get complete live state of a game room
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Full game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+    delete:
+      operationId: deleteRoom
+      tags: [rooms]
+      summary: Permanently delete a room hosted by the current player
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Room permanently deleted
+        "403":
+          description: Only the room host can delete it
+        "404":
+          description: Room not found
+
+  /rooms/{roomId}/join:
+    post:
+      operationId: joinRoom
+      tags: [rooms]
+      summary: Join a waiting room
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomJoinInput"
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/start:
+    post:
+      operationId: startRoom
+      tags: [rooms]
+      summary: Start the match in a waiting room
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Started game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/roll:
+    post:
+      operationId: rollDice
+      tags: [rooms]
+      summary: Roll dice and move current player
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated game state after roll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/event-card:
+    post:
+      operationId: chooseEventCard
+      tags: [rooms]
+      summary: Choose one face-down event card
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventCardChoiceInput"
+      responses:
+        "200":
+          description: Updated game state after revealing the chosen card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/pay:
+    post:
+      operationId: payLandingCharge
+      tags: [rooms]
+      summary: Confirm rent or tax payment for the current player
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated game state after payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/bankruptcy:
+    post:
+      operationId: declareBankruptcy
+      tags: [rooms]
+      summary: Declare bankruptcy when a landing charge cannot be covered
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated game state after bankruptcy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/buy:
+    post:
+      operationId: buyProperty
+      tags: [rooms]
+      summary: Buy the property the current player landed on
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated game state after purchase
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/casino/bet:
+    post:
+      operationId: placeCasinoBet
+      tags: [rooms]
+      summary: Place a color bet at the casino
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CasinoBetInput"
+      responses:
+        "200":
+          description: Updated game state after the casino bet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/decline:
+    post:
+      operationId: declineProperty
+      tags: [rooms]
+      summary: Decline property and start live auction
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated game state with active auction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/auction/bid:
+    post:
+      operationId: placeAuctionBid
+      tags: [rooms]
+      summary: Place a bid in the active property auction
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuctionBidInput"
+      responses:
+        "200":
+          description: Updated game state after bid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/auction/resolve:
+    post:
+      operationId: resolveAuction
+      tags: [rooms]
+      summary: Close the active auction and award property to highest bidder
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated game state after auction resolution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/build:
+    post:
+      operationId: buildHouse
+      tags: [rooms]
+      summary: Build a house or hotel on an owned monopoly property
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TileActionInput"
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/economy:
+    patch:
+      operationId: updateRoomEconomy
+      tags: [rooms]
+      summary: Update a room economy setting
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EconomyUpdateInput"
+      responses:
+        "200":
+          description: Updated room economy and game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/mortgage:
+    post:
+      operationId: toggleMortgage
+      tags: [rooms]
+      summary: Mortgage or unmortgage an owned property
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TileActionInput"
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/loan/take:
+    post:
+      operationId: takeBankLoan
+      tags: [rooms]
+      summary: Take a bank loan within the room credit limit
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoanActionInput"
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/loan/repay:
+    post:
+      operationId: repayBankLoan
+      tags: [rooms]
+      summary: Repay part or all of an active bank loan
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoanActionInput"
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/trades:
+    post:
+      operationId: createTradeOffer
+      tags: [rooms]
+      summary: Propose a deal between players
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeOfferInput"
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/trades/{tradeId}/respond:
+    post:
+      operationId: respondTradeOffer
+      tags: [rooms]
+      summary: Accept or decline a trade offer
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: tradeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeResponseInput"
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/end-turn:
+    post:
+      operationId: endTurn
+      tags: [rooms]
+      summary: End turn and execute subsequent bot turns automatically
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
+  /rooms/{roomId}/chat:
+    post:
+      operationId: sendChatMessage
+      tags: [rooms]
+      summary: Send a message to the room chat
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "201":
+          description: Sent chat message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /store/items:
+    get:
+      operationId: listStoreItems
+      tags: [store]
+      summary: List all balanced donation store items
+      responses:
+        "200":
+          description: Store catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreItem"
+
+  /store/purchase:
+    post:
+      operationId: purchaseStoreItem
+      tags: [store]
+      summary: Purchase a VIP pass, Battle Pass, currency pack, or cosmetic item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StorePurchaseInput"
+      responses:
+        "200":
+          description: Purchase completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseResult"
+
+  /store/orders:
+    get:
+      operationId: listMyOrders
+      tags: [store]
+      summary: List current player's donation and store orders
+      responses:
+        "200":
+          description: Order history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DonationOrder"
+
+  /store/roulette/spin:
+    post:
+      operationId: spinCosmeticRoulette
+      tags: [store]
+      summary: Spend 500 gems for one idempotent spin with equal odds per eligible cosmetic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouletteSpinInput"
+      responses:
+        "200":
+          description: The awarded cosmetic and updated player
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouletteSpinResult"
+        "400":
+          description: Insufficient gems
+        "409":
+          description: No unowned roulette cosmetics remain
+
+  /store/avatar-roulette/spin:
+    post:
+      operationId: spinAvatarRoulette
+      tags: [store]
+      summary: Spend 300 gems for one idempotent spin with equal odds per unowned avatar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouletteSpinInput"
+      responses:
+        "200":
+          description: The awarded avatar and updated player
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouletteSpinResult"
+        "400":
+          description: Insufficient gems
+        "409":
+          description: No unowned avatar prizes remain
+
+  /clans:
+    get:
+      operationId: listClans
+      tags: [clans]
+      summary: Search public clans
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        "200":
+          description: Public clan directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanDirectory"
+    post:
+      operationId: createClan
+      tags: [clans]
+      summary: Create a clan and become its leader
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClanCreateInput"
+      responses:
+        "201":
+          description: Created clan home
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/me:
+    get:
+      operationId: getMyClan
+      tags: [clans]
+      summary: Get the current clan, roster, and pending invites
+      responses:
+        "200":
+          description: Current clan home
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/leave:
+    post:
+      operationId: leaveClan
+      tags: [clans]
+      summary: Leave the current clan
+      responses:
+        "200":
+          description: Updated clan home
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/{clanId}/join:
+    post:
+      operationId: joinClan
+      tags: [clans]
+      summary: Join a public clan
+      parameters:
+        - $ref: "#/components/parameters/ClanId"
+      responses:
+        "200":
+          description: Updated clan home
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/{clanId}/invites:
+    post:
+      operationId: inviteToClan
+      tags: [clans]
+      summary: Invite a player by exact username
+      parameters:
+        - $ref: "#/components/parameters/ClanId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClanInviteInput"
+      responses:
+        "201":
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanInvite"
+
+  /clans/invites:
+    get:
+      operationId: listClanInvites
+      tags: [clans]
+      summary: List pending invitations for the current player
+      responses:
+        "200":
+          description: Pending clan invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClanInvite"
+
+  /clans/invites/{inviteId}/respond:
+    post:
+      operationId: respondToClanInvite
+      tags: [clans]
+      summary: Accept or decline a clan invitation
+      parameters:
+        - name: inviteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClanInviteResponseInput"
+      responses:
+        "200":
+          description: Updated clan home
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/{clanId}/members/{playerId}/role:
+    patch:
+      operationId: updateClanMemberRole
+      tags: [clans]
+      summary: Promote or demote a clan member
+      parameters:
+        - $ref: "#/components/parameters/ClanId"
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClanRoleUpdateInput"
+      responses:
+        "200":
+          description: Updated clan home
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/{clanId}/members/{playerId}:
+    delete:
+      operationId: removeClanMember
+      tags: [clans]
+      summary: Remove a player from a clan
+      parameters:
+        - $ref: "#/components/parameters/ClanId"
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated clan home
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/{clanId}:
+    delete:
+      operationId: disbandClan
+      tags: [clans]
+      summary: Disband a clan as its leader
+      parameters:
+        - $ref: "#/components/parameters/ClanId"
+      responses:
+        "200":
+          description: Clan disbanded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanHome"
+
+  /clans/tournament:
+    get:
+      operationId: getClanTournament
+      tags: [clans]
+      summary: Get current weekly clan standings and last week's awards
+      responses:
+        "200":
+          description: Weekly clan tournament
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClanTournament"
+
+  /admin/summary:
+    get:
+      operationId: getAdminSummary
+      tags: [admin]
+      summary: Get moderator and admin dashboard metrics
+      responses:
+        "200":
+          description: Admin summary metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSummary"
+
+  /admin/players:
+    get:
+      operationId: listAdminPlayers
+      tags: [admin]
+      summary: List all players for moderation
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of players
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerProfile"
+
+  /admin/players/{playerId}:
+    patch:
+      operationId: moderatePlayer
+      tags: [admin]
+      summary: Ban, mute, change role, grant VIP, or adjust currency for a player
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlayerModerationInput"
+      responses:
+        "200":
+          description: Updated player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfile"
+
+  /admin/rooms/{roomId}:
+    delete:
+      operationId: forceCloseRoom
+      tags: [admin]
+      summary: Force-close an active or waiting game room
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Room closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionStatus"
+
+  /admin/chat/{messageId}:
+    delete:
+      operationId: deleteChatMessage
+      tags: [admin]
+      summary: Moderate and hide a chat message
+      parameters:
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Message moderated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionStatus"
+
+  /admin/store/items:
+    post:
+      operationId: createStoreItem
+      tags: [admin]
+      summary: Add a new item to the donation store
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoreItemInput"
+      responses:
+        "201":
+          description: Created store item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreItem"
+
+  /admin/store/items/{itemId}:
+    patch:
+      operationId: updateStoreItem
+      tags: [admin]
+      summary: Update price or availability of a store item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoreItemUpdate"
+      responses:
+        "200":
+          description: Updated store item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreItem"
+
+  /admin/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [admin]
+      summary: List moderator and admin action audit logs
+      responses:
+        "200":
+          description: Moderation audit log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModerationLog"
+
+components:
+  parameters:
+    ClanId:
+      name: clanId
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ActionStatus:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+
+    LanguageCode:
+      type: string
+      enum: [uk, ru, en, he, ka, es-MX]
+
+    UserRole:
+      type: string
+      enum: [player, moderator, admin]
+
+    PlayerProfile:
+      type: object
+      required:
+        - id
+        - username
+        - role
+        - language
+        - coins
+        - gems
+        - xp
+        - level
+        - rating
+        - wins
+        - gamesPlayed
+        - isVip
+        - battlePassTier
+        - battlePassXp
+        - battlePassPremium
+        - activeTitle
+        - equippedTokenSkin
+        - equippedDiceSkin
+        - equippedBoardTheme
+        - equippedAvatar
+        - equippedAvatarFrame
+        - equippedNicknameEffect
+        - equippedAvatarEffect
+        - ownedItemIds
+        - isMuted
+        - isBanned
+        - createdAt
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+        language:
+          $ref: "#/components/schemas/LanguageCode"
+        coins:
+          type: integer
+        gems:
+          type: integer
+        xp:
+          type: integer
+        level:
+          type: integer
+        rating:
+          type: integer
+        wins:
+          type: integer
+        gamesPlayed:
+          type: integer
+        isVip:
+          type: boolean
+        vipExpiresAt:
+          type: ["string", "null"]
+        battlePassTier:
+          type: integer
+        battlePassXp:
+          type: integer
+        battlePassPremium:
+          type: boolean
+        activeTitle:
+          type: string
+        equippedTokenSkin:
+          type: string
+        equippedDiceSkin:
+          type: string
+        equippedBoardTheme:
+          type: string
+        equippedAvatar:
+          type: string
+        equippedAvatarFrame:
+          type: string
+        equippedNicknameEffect:
+          type: string
+        equippedAvatarEffect:
+          type: string
+        ownedItemIds:
+          type: array
+          items:
+            type: integer
+        isMuted:
+          type: boolean
+        isBanned:
+          type: boolean
+        banReason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    WeeklyCheckinDay:
+      type: object
+      required: [date, dayIndex, rewardGems, claimed]
+      properties:
+        date:
+          type: string
+        dayIndex:
+          type: integer
+          minimum: 0
+          maximum: 6
+        rewardGems:
+          type: integer
+          minimum: 0
+        claimed:
+          type: boolean
+
+    WeeklyCheckinState:
+      type: object
+      required: [weekStartDate, todayDate, currentDayIndex, days, gemsBalance, claimedGems, totalWeekGems]
+      properties:
+        weekStartDate:
+          type: string
+        todayDate:
+          type: string
+        currentDayIndex:
+          type: integer
+          minimum: 0
+          maximum: 6
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeeklyCheckinDay"
+        gemsBalance:
+          type: integer
+          minimum: 0
+        claimedGems:
+          type: integer
+          minimum: 0
+        totalWeekGems:
+          type: integer
+          minimum: 0
+
+    WeeklyCheckinClaimResult:
+      type: object
+      required: [state, awardedGems]
+      properties:
+        state:
+          $ref: "#/components/schemas/WeeklyCheckinState"
+        awardedGems:
+          type: integer
+          minimum: 0
+
+    BattlePassTask:
+      type: object
+      required: [key, target, progress, rewardXp]
+      properties:
+        key:
+          type: string
+          enum: [rolls, properties, buildings, trades]
+        target:
+          type: integer
+          minimum: 1
+        progress:
+          type: integer
+          minimum: 0
+        rewardXp:
+          type: integer
+          minimum: 0
+
+    BattlePassTier:
+      type: object
+      required: [tier, freeRewardGems, freeRewardItemName, premiumRewardGems, premiumRewardItemName]
+      properties:
+        tier:
+          type: integer
+          minimum: 1
+          maximum: 30
+        freeRewardGems:
+          type: integer
+          minimum: 0
+        freeRewardItemName:
+          type: ["string", "null"]
+        premiumRewardGems:
+          type: integer
+          minimum: 0
+        premiumRewardItemName:
+          type: ["string", "null"]
+
+    BattlePassOverview:
+      type: object
+      required: [player, currentTier, currentXp, xpPerTier, maxTier, premium, weekStartDate, tasks, tiers]
+      properties:
+        player:
+          $ref: "#/components/schemas/PlayerProfile"
+        currentTier:
+          type: integer
+          minimum: 1
+          maximum: 30
+        currentXp:
+          type: integer
+          minimum: 0
+          maximum: 999
+        xpPerTier:
+          type: integer
+          minimum: 1
+        maxTier:
+          type: integer
+          minimum: 1
+        premium:
+          type: boolean
+        weekStartDate:
+          type: string
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/BattlePassTask"
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/BattlePassTier"
+
+    ClanDirectory:
+      type: object
+      required: [clans]
+      properties:
+        clans:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClanDirectoryItem"
+
+    ClanDirectoryItem:
+      type: object
+      required: [id, name, tag, description, memberCount, isMember]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        tag:
+          type: string
+        description:
+          type: string
+        memberCount:
+          type: integer
+        isMember:
+          type: boolean
+
+    ClanMember:
+      type: object
+      required: [playerId, username, role, joinedAt]
+      properties:
+        playerId:
+          type: integer
+        username:
+          type: string
+        role:
+          type: string
+          enum: [leader, officer, member]
+        joinedAt:
+          type: string
+
+    ClanDetails:
+      type: object
+      required: [id, name, tag, description, memberCount, createdAt, myRole]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        tag:
+          type: string
+        description:
+          type: string
+        memberCount:
+          type: integer
+        createdAt:
+          type: string
+        myRole:
+          type: string
+          enum: [leader, officer, member]
+
+    ClanInvite:
+      type: object
+      required: [id, clanId, clanName, clanTag, inviterUsername, createdAt]
+      properties:
+        id:
+          type: integer
+        clanId:
+          type: integer
+        clanName:
+          type: string
+        clanTag:
+          type: string
+        inviterUsername:
+          type: string
+        createdAt:
+          type: string
+
+    ClanHome:
+      type: object
+      required: [clan, members, invites]
+      properties:
+        clan:
+          oneOf:
+            - $ref: "#/components/schemas/ClanDetails"
+            - type: "null"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClanMember"
+        invites:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClanInvite"
+
+    ClanCreateInput:
+      type: object
+      required: [name, tag, description]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 24
+        tag:
+          type: string
+          minLength: 2
+          maxLength: 5
+          pattern: "^[A-Za-z0-9]+$"
+        description:
+          type: string
+          maxLength: 140
+
+    ClanInviteInput:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          minLength: 2
+          maxLength: 24
+
+    ClanInviteResponseInput:
+      type: object
+      required: [accept]
+      properties:
+        accept:
+          type: boolean
+
+    ClanRoleUpdateInput:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [officer, member]
+
+    ClanTournamentEntry:
+      type: object
+      required: [place, clanId, name, tag, memberCount, points]
+      properties:
+        place:
+          type: integer
+        clanId:
+          type: integer
+        name:
+          type: string
+        tag:
+          type: string
+        memberCount:
+          type: integer
+        points:
+          type: integer
+
+    ClanTournamentAward:
+      type: object
+      required: [clanId, clanName, weekStartDate, place, itemName]
+      properties:
+        clanId:
+          type: integer
+        clanName:
+          type: string
+        weekStartDate:
+          type: string
+        place:
+          type: integer
+        itemName:
+          type: string
+
+    ClanTournament:
+      type: object
+      required: [weekStartDate, weekEndDate, standings, previousWeekAwards]
+      properties:
+        weekStartDate:
+          type: string
+        weekEndDate:
+          type: string
+        standings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClanTournamentEntry"
+        previousWeekAwards:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClanTournamentAward"
+
+    PlayerProfileUpdate:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 2
+          maxLength: 24
+        language:
+          $ref: "#/components/schemas/LanguageCode"
+        activeTitle:
+          type: string
+        equippedTokenSkin:
+          type: string
+        equippedDiceSkin:
+          type: string
+        equippedBoardTheme:
+          type: string
+        equippedAvatar:
+          type: string
+        equippedAvatarFrame:
+          type: string
+        equippedNicknameEffect:
+          type: string
+        equippedAvatarEffect:
+          type: string
+
+    SessionSwitchInput:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          minLength: 2
+          maxLength: 24
+
+    GuestSessionInput:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          minLength: 2
+          maxLength: 24
+
+    RecentWinner:
+      type: object
+      required: [roomName, winnerUsername, netWorth, finishedAt]
+      properties:
+        roomName:
+          type: string
+        winnerUsername:
+          type: string
+        netWorth:
+          type: integer
+        finishedAt:
+          type: string
+
+    LobbyOverview:
+      type: object
+      required:
+        - onlinePlayers
+        - activeRoomsCount
+        - totalGamesPlayed
+        - weeklyPrizePoolGems
+        - recentWinners
+      properties:
+        onlinePlayers:
+          type: integer
+        activeRoomsCount:
+          type: integer
+        totalGamesPlayed:
+          type: integer
+        weeklyPrizePoolGems:
+          type: integer
+        recentWinners:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentWinner"
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, playerId, username, rating, wins, gamesPlayed, activeTitle, isVip, equippedAvatar, equippedAvatarFrame, equippedAvatarEffect, trophies]
+      properties:
+        rank:
+          type: integer
+        playerId:
+          type: integer
+        username:
+          type: string
+        rating:
+          type: integer
+        wins:
+          type: integer
+        gamesPlayed:
+          type: integer
+        activeTitle:
+          type: string
+        isVip:
+          type: boolean
+        equippedAvatar:
+          type: string
+        equippedAvatarFrame:
+          type: string
+        equippedAvatarEffect:
+          type: string
+        trophies:
+          type: integer
+
+    TitleInfo:
+      type: object
+      required: [key, minRating, minWins, unlocked, rarity]
+      properties:
+        key:
+          type: string
+        minRating:
+          type: integer
+        minWins:
+          type: integer
+        unlocked:
+          type: boolean
+        rarity:
+          type: string
+          enum: [common, rare, epic, legendary]
+
+    LeaderboardResponse:
+      type: object
+      required: [weeklyTop, titles]
+      properties:
+        weeklyTop:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        titles:
+          type: array
+          items:
+            $ref: "#/components/schemas/TitleInfo"
+
+    GameRoomSummary:
+      type: object
+      required:
+        - id
+        - name
+        - hostUsername
+        - status
+        - playerCount
+        - maxPlayers
+        - isPrivate
+        - isRanked
+        - roomMode
+        - startingCash
+        - creditLimit
+        - turnTimerSec
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        hostUsername:
+          type: string
+        status:
+          type: string
+          enum: [waiting, playing, finished]
+        playerCount:
+          type: integer
+        maxPlayers:
+          type: integer
+        isPrivate:
+          type: boolean
+        isRanked:
+          type: boolean
+        roomMode:
+          type: string
+          enum: [classic, property_gamble]
+        startingCash:
+          type: integer
+        creditLimit:
+          type: integer
+        turnTimerSec:
+          type: integer
+        createdAt:
+          type: string
+        isHost:
+          type: boolean
+
+    RoomCleanupResult:
+      type: object
+      required: [deletedCount]
+      properties:
+        deletedCount:
+          type: integer
+          minimum: 0
+
+    RoomCreateInput:
+      type: object
+      required: [name, maxPlayers]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 40
+        maxPlayers:
+          type: integer
+          minimum: 2
+          maximum: 7
+        isPrivate:
+          type: boolean
+        password:
+          type: string
+        isRanked:
+          type: boolean
+        roomMode:
+          type: string
+          enum: [classic, property_gamble]
+        startingCash:
+          type: integer
+          minimum: 100000
+          maximum: 10000000
+        creditLimit:
+          type: integer
+          minimum: 0
+          maximum: 5000000
+        turnTimerSec:
+          type: integer
+          minimum: 20
+          maximum: 180
+        botCount:
+          type: integer
+          minimum: 0
+          maximum: 6
+
+    RoomJoinInput:
+      type: object
+      properties:
+        password:
+          type: string
+
+    GamePlayer:
+      type: object
+      required:
+        - id
+        - playerId
+        - username
+        - isBot
+        - color
+        - position
+        - cash
+        - debt
+        - loanInterestDue
+        - inJail
+        - jailTurns
+        - isBankrupt
+        - isVip
+        - activeTitle
+        - tokenSkin
+        - diceSkin
+      properties:
+        id:
+          type: integer
+        playerId:
+          type: ["integer", "null"]
+        username:
+          type: string
+        isBot:
+          type: boolean
+        color:
+          type: string
+        position:
+          type: integer
+        cash:
+          type: integer
+        debt:
+          type: integer
+        loanInterestDue:
+          type: integer
+        inJail:
+          type: boolean
+        jailTurns:
+          type: integer
+        isBankrupt:
+          type: boolean
+        isVip:
+          type: boolean
+        activeTitle:
+          type: string
+        tokenSkin:
+          type: string
+        diceSkin:
+          type: string
+        nicknameEffect:
+          type: string
+        avatarEffect:
+          type: string
+        avatarFrame:
+          type: string
+        avatar:
+          type: string
+        lastBuildTurnNumber:
+          type: integer
+
+    BoardTile:
+      type: object
+      required:
+        - index
+        - key
+        - type
+        - colorGroup
+        - price
+        - baseRent
+        - houseCost
+        - houses
+        - isMortgaged
+      properties:
+        index:
+          type: integer
+        key:
+          type: string
+        type:
+          type: string
+          enum: [go, property, railroad, utility, tax, chance, event, jail, free_parking, go_to_jail, skip, back, casino, property_gamble, jackpot]
+        colorGroup:
+          type: string
+        price:
+          type: integer
+        baseRent:
+          type: integer
+        houseCost:
+          type: integer
+        ownerPlayerId:
+          type: ["integer", "null"]
+        houses:
+          type: integer
+        isMortgaged:
+          type: boolean
+
+    AuctionState:
+      type: object
+      required: [tileIndex, tileKey, currentBid, minIncrement, endsAt]
+      properties:
+        tileIndex:
+          type: integer
+        tileKey:
+          type: string
+        currentBid:
+          type: integer
+        highestBidderId:
+          type: ["integer", "null"]
+        highestBidderName:
+          type: ["string", "null"]
+        minIncrement:
+          type: integer
+        endsAt:
+          type: string
+
+    TradeOffer:
+      type: object
+      required:
+        - id
+        - fromGamePlayerId
+        - fromUsername
+        - toGamePlayerId
+        - toUsername
+        - offerCash
+        - offerTileIndices
+        - requestCash
+        - requestTileIndices
+        - status
+      properties:
+        id:
+          type: integer
+        fromGamePlayerId:
+          type: integer
+        fromUsername:
+          type: string
+        toGamePlayerId:
+          type: integer
+        toUsername:
+          type: string
+        offerCash:
+          type: integer
+        offerTileIndices:
+          type: array
+          items:
+            type: integer
+        requestCash:
+          type: integer
+        requestTileIndices:
+          type: array
+          items:
+            type: integer
+        status:
+          type: string
+          enum: [pending, accepted, declined]
+
+    DrawnEventCard:
+      type: object
+      required: [key, title, description, playerId]
+      properties:
+        key:
+          type: string
+          enum: [city_express, lottery_ticket, investor_dividend, branch_repair, casino_route]
+        title:
+          type: string
+        description:
+          type: string
+        playerId:
+          type: integer
+
+    EventCardChoiceInput:
+      type: object
+      required: [slot]
+      properties:
+        slot:
+          type: integer
+          minimum: 0
+          maximum: 4
+
+    PendingEventCardChoice:
+      type: object
+      required: [playerId, cardCount]
+      properties:
+        playerId:
+          type: integer
+        cardCount:
+          type: integer
+          minimum: 1
+          maximum: 5
+
+    GameLogEntry:
+      type: object
+      required: [id, text, type, createdAt]
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        type:
+          type: string
+          enum: [roll, buy, rent, auction, loan, trade, event, system]
+        createdAt:
+          type: string
+        eventCard:
+          $ref: "#/components/schemas/DrawnEventCard"
+
+    ChatMessage:
+      type: object
+      required: [id, roomId, playerId, username, isVip, role, text, isDeleted, createdAt]
+      properties:
+        id:
+          type: integer
+        roomId:
+          type: integer
+        playerId:
+          type: integer
+        username:
+          type: string
+        isVip:
+          type: boolean
+        role:
+          $ref: "#/components/schemas/UserRole"
+        text:
+          type: string
+        isDeleted:
+          type: boolean
+        createdAt:
+          type: string
+
+    PendingCharge:
+      type: object
+      required: [type, amount, recipientUsername, canDeclareBankruptcy]
+      properties:
+        type:
+          type: string
+          enum: [rent, tax]
+        amount:
+          type: integer
+          minimum: 0
+        recipientUsername:
+          type: ["string", "null"]
+        canDeclareBankruptcy:
+          type: boolean
+
+    GameState:
+      type: object
+      required:
+        - room
+        - players
+        - board
+        - currentTurnGamePlayerId
+        - turnPhase
+        - lastDice
+        - turnNumber
+        - turnStartedAt
+        - pendingCharge
+        - jackpotPool
+        - pendingEventCardChoice
+        - pendingTrades
+        - recentEvents
+        - chatMessages
+      properties:
+        room:
+          $ref: "#/components/schemas/GameRoomSummary"
+        players:
+          type: array
+          items:
+            $ref: "#/components/schemas/GamePlayer"
+        board:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardTile"
+        currentTurnGamePlayerId:
+          type: ["integer", "null"]
+        turnPhase:
+          type: string
+          enum: [waiting, roll, action, auction, event_card_choice, end_turn, finished]
+        lastDice:
+          type: array
+          items:
+            type: integer
+        turnNumber:
+          type: integer
+        turnStartedAt:
+          type: string
+          format: date-time
+        matchStartedAt:
+          type: string
+          format: date-time
+          description: When the match began (falls back to room creation for old rooms).
+        finishedAt:
+          type: ["string", "null"]
+          format: date-time
+          description: When the match ended, or null while it is running.
+        winnerNetWorth:
+          type: ["integer", "null"]
+          description: The winner's final capital (cash + assets - debt), or null while running.
+        pendingCharge:
+          oneOf:
+            - $ref: "#/components/schemas/PendingCharge"
+            - type: "null"
+        jackpotPool:
+          type: integer
+          minimum: 0
+        pendingEventCardChoice:
+          oneOf:
+            - $ref: "#/components/schemas/PendingEventCardChoice"
+            - type: "null"
+        winnerGamePlayerId:
+          type: ["integer", "null"]
+        activeAuction:
+          oneOf:
+            - $ref: "#/components/schemas/AuctionState"
+            - type: "null"
+        pendingTrades:
+          type: array
+          items:
+            $ref: "#/components/schemas/TradeOffer"
+        recentEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameLogEntry"
+        chatMessages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+
+    AuctionBidInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+          minimum: 10
+
+    CasinoBetInput:
+      type: object
+      required: [amount, color]
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 500000
+        color:
+          type: string
+          enum: [red, black, green]
+
+    TileActionInput:
+      type: object
+      required: [tileIndex]
+      properties:
+        tileIndex:
+          type: integer
+          minimum: 0
+          maximum: 41
+
+    PlayerCashInput:
+      type: object
+      required: [gamePlayerId, cash]
+      properties:
+        gamePlayerId:
+          type: integer
+        cash:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+
+    TileEconomyInput:
+      type: object
+      required: [tileIndex]
+      properties:
+        tileIndex:
+          type: integer
+          minimum: 0
+          maximum: 41
+        price:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        baseRent:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        houseCost:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+
+    NextRollInput:
+      type: object
+      required: [gamePlayerId, total]
+      properties:
+        gamePlayerId:
+          type: integer
+        total:
+          type: integer
+          minimum: 2
+          maximum: 12
+
+    EconomyUpdateInput:
+      type: object
+      properties:
+        playerCash:
+          $ref: "#/components/schemas/PlayerCashInput"
+        tileEconomy:
+          $ref: "#/components/schemas/TileEconomyInput"
+        startingCash:
+          type: integer
+          minimum: 100000
+          maximum: 10000000
+        creditLimit:
+          type: integer
+          minimum: 0
+          maximum: 5000000
+        nextRoll:
+          oneOf:
+            - $ref: "#/components/schemas/NextRollInput"
+            - type: "null"
+
+    LoanActionInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+          minimum: 50
+
+    TradeOfferInput:
+      type: object
+      required: [toGamePlayerId, offerCash, offerTileIndices, requestCash, requestTileIndices]
+      properties:
+        toGamePlayerId:
+          type: integer
+        offerCash:
+          type: integer
+          minimum: 0
+        offerTileIndices:
+          type: array
+          items:
+            type: integer
+        requestCash:
+          type: integer
+          minimum: 0
+        requestTileIndices:
+          type: array
+          items:
+            type: integer
+
+    TradeResponseInput:
+      type: object
+      required: [accept]
+      properties:
+        accept:
+          type: boolean
+
+    ChatMessageInput:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 300
+
+    StoreItemCategory:
+      type: string
+      enum: [vip, battle_pass, currency, token_skin, dice_skin, board_theme, avatar, avatar_frame, nickname_effect, avatar_effect, chat_pack, casual_boost]
+
+    StoreItem:
+      type: object
+      required:
+        - id
+        - slug
+        - category
+        - name
+        - description
+        - priceUsd
+        - priceGems
+        - gemsReward
+        - coinsReward
+        - vipDays
+        - isActive
+        - isPopular
+        - balanceNote
+        - rarity
+        - isRoulettePrize
+        - isVipExclusive
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        category:
+          $ref: "#/components/schemas/StoreItemCategory"
+        name:
+          type: string
+        description:
+          type: string
+        priceUsd:
+          type: number
+        priceGems:
+          type: integer
+        gemsReward:
+          type: integer
+        coinsReward:
+          type: integer
+        vipDays:
+          type: integer
+        isActive:
+          type: boolean
+        isPopular:
+          type: boolean
+        badgeText:
+          type: ["string", "null"]
+        balanceNote:
+          type: string
+        rarity:
+          type: string
+          enum: [common, rare, epic, legendary]
+        isRoulettePrize:
+          type: boolean
+        isVipExclusive:
+          type: boolean
+
+    StoreItemInput:
+      type: object
+      required: [slug, category, name, description, priceUsd, priceGems, balanceNote]
+      properties:
+        slug:
+          type: string
+        category:
+          $ref: "#/components/schemas/StoreItemCategory"
+        name:
+          type: string
+        description:
+          type: string
+        priceUsd:
+          type: number
+          minimum: 0
+        priceGems:
+          type: integer
+          minimum: 0
+        gemsReward:
+          type: integer
+          minimum: 0
+        coinsReward:
+          type: integer
+          minimum: 0
+        vipDays:
+          type: integer
+          minimum: 0
+        isPopular:
+          type: boolean
+        badgeText:
+          type: string
+        balanceNote:
+          type: string
+
+    StoreItemUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        priceUsd:
+          type: number
+          minimum: 0
+        priceGems:
+          type: integer
+          minimum: 0
+        isActive:
+          type: boolean
+        isPopular:
+          type: boolean
+        badgeText:
+          type: ["string", "null"]
+
+    StorePurchaseInput:
+      type: object
+      required: [itemId, paymentMethod]
+      properties:
+        itemId:
+          type: integer
+        paymentMethod:
+          type: string
+          enum: [gems, card_demo]
+
+    RouletteSpinInput:
+      type: object
+      required: [requestId]
+      properties:
+        requestId:
+          type: string
+          minLength: 8
+          maxLength: 80
+
+    RouletteSpinResult:
+      type: object
+      required: [prize, player, repeated]
+      properties:
+        prize:
+          $ref: "#/components/schemas/StoreItem"
+        player:
+          $ref: "#/components/schemas/PlayerProfile"
+        repeated:
+          type: boolean
+
+    DonationOrder:
+      type: object
+      required: [id, playerId, username, itemId, itemName, paymentMethod, amountUsd, amountGems, status, createdAt]
+      properties:
+        id:
+          type: integer
+        playerId:
+          type: integer
+        username:
+          type: string
+        itemId:
+          type: integer
+        itemName:
+          type: string
+        paymentMethod:
+          type: string
+        amountUsd:
+          type: number
+        amountGems:
+          type: integer
+        status:
+          type: string
+          enum: [completed, refunded]
+        createdAt:
+          type: string
+
+    PurchaseResult:
+      type: object
+      required: [order, player]
+      properties:
+        order:
+          $ref: "#/components/schemas/DonationOrder"
+        player:
+          $ref: "#/components/schemas/PlayerProfile"
+
+    AdminSummary:
+      type: object
+      required:
+        - totalPlayers
+        - activeRooms
+        - totalDonationRevenueUsd
+        - vipPlayersCount
+        - bannedPlayersCount
+        - mutedPlayersCount
+        - recentOrders
+      properties:
+        totalPlayers:
+          type: integer
+        activeRooms:
+          type: integer
+        totalDonationRevenueUsd:
+          type: number
+        vipPlayersCount:
+          type: integer
+        bannedPlayersCount:
+          type: integer
+        mutedPlayersCount:
+          type: integer
+        recentOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/DonationOrder"
+
+    PlayerModerationInput:
+      type: object
+      required: [reason]
+      properties:
+        role:
+          $ref: "#/components/schemas/UserRole"
+        isBanned:
+          type: boolean
+        banReason:
+          type: ["string", "null"]
+        isMuted:
+          type: boolean
+        adjustCoins:
+          type: integer
+        adjustGems:
+          type: integer
+        grantVipDays:
+          type: integer
+        reason:
+          type: string
+          minLength: 1
+
+    ModerationLog:
+      type: object
+      required: [id, actorUsername, actorRole, action, targetType, targetId, details, createdAt]
+      properties:
+        id:
+          type: integer
+        actorUsername:
+          type: string
+        actorRole:
+          $ref: "#/components/schemas/UserRole"
+        action:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        details:
+          type: string
+        createdAt:
+          type: string

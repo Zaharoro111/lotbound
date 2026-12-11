@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/dist
+**/dist-test
+**/*.tsbuildinfo
+.git
+.local
+.cache
+.config
+.agents
+.conversation
+attached_assets
+generated-artifacts
+artifacts/mockup-sandbox

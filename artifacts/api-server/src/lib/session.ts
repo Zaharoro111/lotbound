@@ -1,0 +1,128 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { Request, Response } from "express";
+import { eq } from "drizzle-orm";
+import { db, playersTable, type PlayerRow } from "@workspace/db";
+import { ensureSeeded } from "./seed";
+import { logger } from "./logger";
+
+export const SESSION_COOKIE = "monopoly_player_id";
+
+/**
+ * The session cookie holds "<playerId>.<signature>". The signature is an HMAC
+ * of the player id, so a player cannot edit the cookie to become someone else.
+ *
+ * The key comes from SESSION_SECRET. Without it the key is derived from
+ * DATABASE_URL, which is also secret and stays the same between restarts.
+ */
+function sessionKey(): Buffer {
+  const secret = process.env.SESSION_SECRET;
+  if (secret && secret.length >= 16) return createHash("sha256").update(`session:${secret}`).digest();
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) throw new Error("SESSION_SECRET or DATABASE_URL must be set to sign sessions");
+  if (!warnedAboutSecret) {
+    warnedAboutSecret = true;
+    logger.warn("SESSION_SECRET is not set (or shorter than 16 chars); deriving the session key from DATABASE_URL");
+  }
+  return createHash("sha256").update(`session-from-db:${dbUrl}`).digest();
+}
+let warnedAboutSecret = false;
+
+function sign(playerId: number): string {
+  return createHmac("sha256", sessionKey()).update(`player:${playerId}`).digest("base64url");
+}
+
+/** Returns the player id from a signed cookie value, or null if it is forged or malformed. */
+function verify(value: string): number | null {
+  const match = /^(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(value);
+  if (!match) return null;
+  const id = Number(match[1]);
+  const expected = Buffer.from(sign(id));
+  const given = Buffer.from(match[2]!);
+  return expected.length === given.length && timingSafeEqual(expected, given) ? id : null;
+}
+
+/**
+ * Old sessions stored a bare player id, which anyone could forge. They are
+ * refused unless ALLOW_LEGACY_SESSIONS=1 is set for a short migration window.
+ */
+function legacyId(value: string): number | null {
+  if (process.env.ALLOW_LEGACY_SESSIONS !== "1") return null;
+  return /^\d{1,12}$/.test(value) ? Number(value) : null;
+}
+
+export class SessionRequiredError extends Error {
+  constructor() {
+    super("Create a guest session before using the game");
+    this.name = "SessionRequiredError";
+  }
+}
+
+export function setPlayerSession(res: Response, playerId: number): void {
+  res.cookie(SESSION_COOKIE, `${playerId}.${sign(playerId)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+  });
+}
+
+export async function getActivePlayer(req: Request, res?: Response): Promise<PlayerRow> {
+  await ensureSeeded();
+
+  const rawCookie = String(req.cookies?.[SESSION_COOKIE] ?? "");
+  let parsedId = verify(rawCookie);
+  let upgradeLegacy = false;
+  if (parsedId === null) {
+    parsedId = legacyId(rawCookie);
+    upgradeLegacy = parsedId !== null;
+  }
+
+  if (parsedId === null || parsedId <= 0) throw new SessionRequiredError();
+  const [found] = await db
+    .select()
+    .from(playersTable)
+    .where(eq(playersTable.id, parsedId));
+  if (!found) throw new SessionRequiredError();
+  if (upgradeLegacy && res && !res.headersSent) setPlayerSession(res, found.id);
+  return found;
+}
+
+export function serializePlayer(row: PlayerRow) {
+  const isVip = row.isVip && (!row.vipExpiresAt || row.vipExpiresAt.getTime() > Date.now());
+  return {
+    id: row.id,
+    username: row.username,
+    role: row.role as "player" | "moderator" | "admin",
+    language: row.language as "uk" | "ru" | "en" | "he" | "ka" | "es-MX",
+    coins: row.coins,
+    gems: row.gems,
+    xp: row.xp,
+    level: row.level,
+    rating: row.rating,
+    wins: row.wins,
+    gamesPlayed: row.gamesPlayed,
+    isVip,
+    vipExpiresAt: row.vipExpiresAt ? row.vipExpiresAt.toISOString() : null,
+    battlePassTier: row.battlePassTier,
+    battlePassXp: row.battlePassXp,
+    battlePassPremium: row.battlePassPremium,
+    activeTitle: row.activeTitle,
+    equippedTokenSkin: row.equippedTokenSkin,
+    equippedDiceSkin: row.equippedDiceSkin,
+    equippedBoardTheme: row.equippedBoardTheme,
+    equippedAvatar: row.equippedAvatar,
+    equippedAvatarFrame: row.equippedAvatarFrame,
+    equippedNicknameEffect: row.equippedNicknameEffect,
+    equippedAvatarEffect: row.equippedAvatarEffect,
+    ownedItemIds: row.ownedItemIds ?? [],
+    isMuted: row.isMuted,
+    isBanned: row.isBanned,
+    banReason: row.banReason ?? null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function hasActiveVip(row: Pick<PlayerRow, "isVip" | "vipExpiresAt">): boolean {
+  return row.isVip && (!row.vipExpiresAt || row.vipExpiresAt.getTime() > Date.now());
+}

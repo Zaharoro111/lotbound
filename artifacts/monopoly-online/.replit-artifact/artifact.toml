@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Lotbound: City of Deals"
+description = "Online multiplayer property strategy for 2–7 players, with ranked and casual rooms, auctions, deals, property development, profiles, cosmetics, clans, and six-language support."
+version = "1.0.0"
+id = "artifacts/monopoly-online"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22011
+
+[services.development]
+run = "pnpm --filter @workspace/monopoly-online run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/monopoly-online", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/monopoly-online/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22011"
+BASE_PATH = "/"
