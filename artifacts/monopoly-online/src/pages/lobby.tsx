@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bot, Crown, Gem, Lock, Plus, Swords, Timer, Users, Zap, Landmark, Activity, Dices, Trash2 } from "lucide-react";
+import { Bot, Coins, Crown, Lock, Plus, Swords, Timer, Users, Zap, Landmark, Activity, Dices, Trash2 } from "lucide-react";
 import {
   useGetLobbyOverview, getGetLobbyOverviewQueryKey, useListRooms, useCreateRoom, useJoinRoom, useStartRoom, useGetCurrentPlayer,
   useDeleteRoom, useCleanupFinishedRooms,
@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n-context";
 import { ErrorState, errMsg } from "@/components/shell";
 import { cn } from "@/lib/utils";
 import { WeeklyCheckinCard } from "@/components/weekly-checkin-card";
+import { TournamentCard } from "@/components/tournament-card";
 
 export default function Lobby() {
   const { t, fmt } = useI18n();
@@ -88,7 +89,7 @@ export default function Lobby() {
     { icon: Activity, label: t("m_online"), v: o?.onlinePlayers, accent: "text-secondary" },
     { icon: Swords, label: t("m_rooms"), v: o?.activeRoomsCount, accent: "text-foreground" },
     { icon: Dices, label: t("m_games"), v: o?.totalGamesPlayed, accent: "text-foreground" },
-    { icon: Gem, label: t("m_prize"), v: o?.weeklyPrizePoolGems, accent: "text-primary" },
+    { icon: Coins, label: t("m_prize"), v: o?.weeklyPrizePoolGems, accent: "text-primary" },
   ];
 
   return (
@@ -129,6 +130,8 @@ export default function Lobby() {
           </div>
         ))}
       </section>
+
+      <TournamentCard />
 
       <WeeklyCheckinCard />
 

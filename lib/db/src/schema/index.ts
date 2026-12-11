@@ -6,3 +6,4 @@ export * from "./roulette";
 export * from "./clans";
 export * from "./moderation";
 export * from "./temple";
+export * from "./tournament";

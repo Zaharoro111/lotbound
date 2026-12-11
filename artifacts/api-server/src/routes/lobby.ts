@@ -1,3 +1,4 @@
+import { TOURNAMENT_PRIZE } from "./rooms";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, playersTable, roomsTable } from "@workspace/db";
@@ -53,7 +54,8 @@ router.get("/overview", async (req, res): Promise<void> => {
       onlinePlayers: Math.max(playerCount, 6) + activeRoomsCount * 2,
       activeRoomsCount,
       totalGamesPlayed,
-      weeklyPrizePoolGems: 5000,
+      // Shown in the lobby as the weekly tournament prize (coins), see routes/tournament.ts.
+      weeklyPrizePoolGems: TOURNAMENT_PRIZE,
       recentWinners,
     }),
   );

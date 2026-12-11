@@ -25,6 +25,8 @@ export interface StoredGamePlayer {
   lastBuildTurnNumber?: number;
   /** Temple blessing/curse of the real player, refreshed before their payouts. */
   templeEffect?: { kind: "blessing" | "curse"; until: string } | null;
+  /** Tournament bots play a stronger game: smarter buying, building, auctions and trades. */
+  botLevel?: "strong";
   skipNextTurn?: boolean;
   moveBackwardNextTurn?: boolean;
   moveBackwardOnNextMove?: boolean;
@@ -102,6 +104,8 @@ export interface StoredRoomState {
   pendingEventCardChoice?: StoredEventCardChoice;
   nextRollOverride?: { gamePlayerId: number; total: number };
   pendingTrades: StoredTradeOffer[];
+  /** Set for a weekly tournament match against strong bots; the prize is paid once per player per week. */
+  tournament?: { week: string; prize: number };
   recentEvents: StoredGameLogEntry[];
   nextLogId: number;
   nextTradeId: number;

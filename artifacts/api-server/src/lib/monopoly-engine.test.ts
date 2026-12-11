@@ -19,6 +19,7 @@ import {
   payLandingCharge,
   placeBid,
   placeCasinoBet,
+  strongBotTileValue,
   templePayout,
   proposeTrade,
   repayLoan,
@@ -779,3 +780,46 @@ describe("long bot games keep the rules intact", () => {
     });
   }
 });
+
+describe("tournament bots", () => {
+  let realRandom: () => number;
+  beforeEach(() => { realRandom = Math.random; });
+  afterEach(() => { Math.random = realRandom; });
+
+  test("strong bots beat ordinary bots and keep the rules", (t) => {
+    let strongWins = 0;
+    let games = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      let x = seed * 7919;
+      Math.random = () => {
+        x = (x * 1103515245 + 12345) % 2147483648;
+        return x / 2147483648;
+      };
+      // Seats alternate so neither side always moves first.
+      const strongFirst = seed % 2 === 0;
+      const s = game([1, 2, 3, 4].map((id) => player(id, { isBot: true, ...((id % 2 === 0) === strongFirst ? { botLevel: "strong" as const } : {}) })));
+      for (let i = 0; i < 1500 && (s.turnPhase as string) !== "finished"; i++) {
+        runPendingBotTurn(s, CREDIT_LIMIT);
+        for (const p of s.players) {
+          assert.ok(Number.isSafeInteger(p.cash) && p.cash >= 0, `seed ${seed} turn ${i}: cash ${p.cash}`);
+          assert.ok(p.debt >= 0 && p.debt <= CREDIT_LIMIT, `seed ${seed} turn ${i}: debt ${p.debt}`);
+        }
+      }
+      const leader = [...s.players].sort((a, b) =>
+        (s.winnerGamePlayerId === b.id ? 1 : 0) - (s.winnerGamePlayerId === a.id ? 1 : 0) ||
+        (b.isBankrupt ? 0 : calculateNetWorth(s, b)) - (a.isBankrupt ? 0 : calculateNetWorth(s, a)))[0];
+      games++;
+      if (leader.botLevel === "strong") strongWins++;
+    }
+    t.diagnostic(`strong bots came first in ${strongWins} of ${games} games`);
+    assert.ok(strongWins / games > 0.6, `strong bots won only ${strongWins}/${games}`);
+  });
+
+  test("a tile that completes a set is worth more to a strong bot", () => {
+    const s = game([player(1, { isBot: true, botLevel: "strong" }), player(2)]);
+    const [a, b] = streetGroup(s);
+    give(s, s.players[0], [a]);
+    assert.ok(strongBotTileValue(s, s.players[0], b) > b.price);
+  });
+});
+

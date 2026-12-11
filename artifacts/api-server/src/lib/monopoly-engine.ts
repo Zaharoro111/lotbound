@@ -864,6 +864,23 @@ export function placeBid(
   auction.highestBidderId = bidder.id;
   auction.highestBidderName = bidder.username;
   addLog(state, "auction", `${bidder.username} піднімає ставку до ${fmtUsd(amount)}!`);
+
+  // Strong bots answer a person's bid while the tile is still worth more to them.
+  const tile = state.board[auction.tileIndex];
+  if (!bidder.isBot && tile) {
+    const next = amount + auction.minIncrement;
+    const rival = state.players
+      .filter((p) => isStrongBot(p) && !p.isBankrupt && p.cash >= next + 100000)
+      .map((p) => ({ p, value: strongBotTileValue(state, p, tile) }))
+      .filter((c) => c.value >= next)
+      .sort((a, b) => b.value - a.value)[0];
+    if (rival) {
+      auction.currentBid = next;
+      auction.highestBidderId = rival.p.id;
+      auction.highestBidderName = rival.p.username;
+      addLog(state, "auction", `${rival.p.username} перебиває: ${fmtUsd(next)}.`);
+    }
+  }
   return { ok: true };
 }
 
@@ -1039,7 +1056,14 @@ export function proposeTrade(
       offerCash + offerTileIndices.reduce((s, i) => s + (state.board[i]?.price ?? 0), 0);
     const requestValue =
       requestCash + requestTileIndices.reduce((s, i) => s + (state.board[i]?.price ?? 0), 0);
-    const accept = offerValue >= requestValue * 0.95 && toPlayer.cash >= requestCash;
+    // A strong bot never hands over a tile that would complete someone's set, and wants a premium.
+    const givesAwaySet = isStrongBot(toPlayer) && requestTileIndices.some((i) => {
+      const t = state.board[i];
+      if (!t || t.type !== "property") return false;
+      return state.board.every((g) => g.type !== "property" || g.colorGroup !== t.colorGroup || g.index === i || g.ownerPlayerId === fromPlayer.id);
+    });
+    const premium = isStrongBot(toPlayer) ? 1.3 : 0.95;
+    const accept = !givesAwaySet && offerValue >= requestValue * premium && toPlayer.cash >= requestCash;
     respondTrade(state, trade.id, toPlayer.id, accept);
   }
 
@@ -1105,6 +1129,61 @@ export function respondTrade(
   return { ok: true };
 }
 
+const isStrongBot = (gp: StoredGamePlayer | undefined) => !!gp && gp.isBot && gp.botLevel === "strong";
+
+/**
+ * What a tile is worth to a strong bot: its price, more if it completes or extends
+ * the bot's colour set, and more again if it stops an opponent from completing one.
+ */
+export function strongBotTileValue(state: StoredRoomState, bot: StoredGamePlayer, tile: StoredBoardTile): number {
+  let value = tile.price;
+  if (tile.type !== "property") return Math.round(value * 1.1);
+  const group = state.board.filter((t) => t.type === "property" && t.colorGroup === tile.colorGroup && t.index !== tile.index);
+  const mine = group.filter((t) => t.ownerPlayerId === bot.id).length;
+  if (group.length > 0 && mine === group.length) value *= 1.8;
+  else if (mine > 0) value *= 1.3;
+  const owners = new Set(group.map((t) => t.ownerPlayerId));
+  if (group.length > 0 && owners.size === 1 && !owners.has(null) && !owners.has(bot.id)) value *= 1.5;
+  return Math.round(value);
+}
+
+/** Offers to buy the one tile that stands between a strong bot and a full colour set. Asks each owner once per tile. */
+function strongBotSeekSet(state: StoredRoomState, bot: StoredGamePlayer): void {
+  for (const tile of state.board) {
+    if (tile.type !== "property" || tile.ownerPlayerId === null || tile.ownerPlayerId === bot.id || tile.houses > 0) continue;
+    const group = state.board.filter((t) => t.type === "property" && t.colorGroup === tile.colorGroup);
+    if (group.length < 2 || !group.every((t) => t.index === tile.index || t.ownerPlayerId === bot.id)) continue;
+    const owner = state.players.find((p) => p.id === tile.ownerPlayerId);
+    if (!owner || owner.isBankrupt) continue;
+    const askedBefore = state.pendingTrades.some(
+      (tr) => tr.fromGamePlayerId === bot.id && tr.toGamePlayerId === owner.id && tr.requestTileIndices.includes(tile.index),
+    );
+    if (askedBefore) continue;
+    const offer = Math.round((tile.price * 1.7) / 10000) * 10000;
+    if (bot.cash < offer + 200000) continue;
+    proposeTrade(state, bot, owner, offer, [], 0, [tile.index]);
+    return;
+  }
+}
+
+/** Mortgages tiles outside any complete set to pay for houses on a set that is still thin. */
+function strongBotFundBuilding(state: StoredRoomState, bot: StoredGamePlayer): void {
+  const thinSet = state.board.find(
+    (t) => t.type === "property" && t.ownerPlayerId === bot.id && !t.isMortgaged && t.houses < 3 &&
+      ownsFullColorGroup(state.board, bot.id, t.colorGroup),
+  );
+  if (!thinSet) return;
+  const target = thinSet.houseCost * 2 + 250000;
+  const spare = state.board.filter(
+    (t) => t.ownerPlayerId === bot.id && !t.isMortgaged && t.houses === 0 &&
+      !(t.type === "property" && ownsFullColorGroup(state.board, bot.id, t.colorGroup)),
+  ).sort((a, b) => a.price - b.price);
+  for (const t of spare) {
+    if (bot.cash >= target) break;
+    toggleMortgageTile(state, bot, t.index);
+  }
+}
+
 function executeSingleBotTurn(state: StoredRoomState, bot: StoredGamePlayer, creditLimit: number): void {
   rollDiceForPlayer(state, bot);
   if (state.winnerGamePlayerId !== null) return;
@@ -1112,7 +1191,10 @@ function executeSingleBotTurn(state: StoredRoomState, bot: StoredGamePlayer, cre
   if (state.turnPhase === "action") {
     const tile = state.board[bot.position];
     if (tile?.type === "casino") {
-      if (bot.cash > 0) {
+      if (isStrongBot(bot) && bot.cash > 0) {
+        // The casino has no edge to exploit: a strong bot keeps the stake symbolic.
+        placeCasinoBet(state, bot, "red", Math.min(1000, bot.cash));
+      } else if (bot.cash > 0) {
         const colors: CasinoColor[] = ["red", "black", "green"];
         placeCasinoBet(state, bot, colors[Math.floor(Math.random() * colors.length)], Math.min(100000, bot.cash));
       } else {
@@ -1141,6 +1223,16 @@ function executeSingleBotTurn(state: StoredRoomState, bot: StoredGamePlayer, cre
       } else {
         declarePlayerBankruptcy(state, bot);
       }
+    } else if (tile && tile.ownerPlayerId === null && tile.price > 0 && isStrongBot(bot)) {
+      // Strong bots buy almost everything early and borrow for tiles that matter to a set.
+      const reserve = 60000;
+      const wanted = strongBotTileValue(state, bot, tile) > tile.price * 1.05;
+      if (bot.cash < tile.price + reserve && wanted) {
+        const need = tile.price + reserve - bot.cash;
+        if (bot.debt + need <= creditLimit) takeLoan(state, bot, need, creditLimit);
+      }
+      if (bot.cash >= tile.price + (wanted ? 0 : reserve)) buyCurrentTile(state, bot);
+      else state.turnPhase = "end_turn";
     } else if (tile && tile.ownerPlayerId === null && tile.price > 0) {
       if (bot.cash >= tile.price + 150000) {
         buyCurrentTile(state, bot);
@@ -1155,6 +1247,29 @@ function executeSingleBotTurn(state: StoredRoomState, bot: StoredGamePlayer, cre
         state.turnPhase = "end_turn";
       }
     }
+  }
+
+  if (isStrongBot(bot)) {
+    strongBotSeekSet(state, bot);
+    strongBotFundBuilding(state, bot);
+    // Build up every complete set evenly, keeping a cushion for rent.
+    for (let built = 0; built < 6; built++) {
+      const options = state.board.filter(
+        (t) =>
+          t.type === "property" &&
+          t.ownerPlayerId === bot.id &&
+          !t.isMortgaged &&
+          t.houses < 5 &&
+          ownsFullColorGroup(state.board, bot.id, t.colorGroup) &&
+          canBuildOnLowestGroupLevel(state.board, t) &&
+          bot.cash >= t.houseCost + 250000,
+      );
+      if (!options.length) break;
+      options.sort((a, b) => a.houses - b.houses || b.baseRent - a.baseRent);
+      if (!buildHouseOnTile(state, bot, options[0].index).ok) break;
+    }
+    if (bot.debt > 0 && bot.cash > 1200000) repayLoan(state, bot, Math.min(bot.debt, bot.cash - 900000));
+    return;
   }
 
   if (bot.cash > 600000) {

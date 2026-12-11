@@ -11,6 +11,7 @@ import rouletteRouter from "./roulette";
 import clansRouter from "./clans";
 import battlePassRouter from "./battle-pass";
 import templeRouter from "./temple";
+import tournamentRouter from "./tournament";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use(rouletteRouter);
 router.use(clansRouter);
 router.use(battlePassRouter);
 router.use(templeRouter);
+router.use(tournamentRouter);
 
 export default router;

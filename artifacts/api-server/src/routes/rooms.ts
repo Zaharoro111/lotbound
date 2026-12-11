@@ -8,6 +8,7 @@ import {
   type RoomRow,
   type StoredRoomState,
   type StoredGamePlayer,
+  tournamentWinsTable,
 } from "@workspace/db";
 import {
   ListRoomsResponse,
@@ -261,6 +262,25 @@ async function writeRoomState(
     }
   }
 
+  // Weekly tournament: the first win of the week pays the prize; later wins are just wins.
+  let tournamentAward: { playerId: number; username: string; week: string; prize: number } | null = null;
+  if (finishingNow && state.tournament) {
+    if (winner?.playerId) {
+      const [already] = await db
+        .select({ id: tournamentWinsTable.id })
+        .from(tournamentWinsTable)
+        .where(and(eq(tournamentWinsTable.playerId, winner.playerId), eq(tournamentWinsTable.week, state.tournament.week)));
+      if (already) {
+        addLog(state, "system", `${winner.username} виграє турнір! Приз цього тижня вже отримано — наступний буде з понеділка.`);
+      } else {
+        tournamentAward = { playerId: winner.playerId, username: winner.username, week: state.tournament.week, prize: state.tournament.prize };
+        addLog(state, "system", `🏆 ${winner.username} виграє тижневий турнір і отримує ${state.tournament.prize.toLocaleString("uk-UA")} монет!`);
+      }
+    } else {
+      addLog(state, "system", "Турнір виграли боти. Спробуйте ще раз — кількість спроб не обмежена.");
+    }
+  }
+
   const where = guard
     ? and(
         eq(roomsTable.id, room.id),
@@ -306,6 +326,19 @@ async function writeRoomState(
       }
     }
     await recordClanMatchResults(state, room.id);
+    if (tournamentAward) {
+      const inserted = await db
+        .insert(tournamentWinsTable)
+        .values({ ...tournamentAward, roomId: room.id })
+        .onConflictDoNothing()
+        .returning({ id: tournamentWinsTable.id });
+      if (inserted.length) {
+        await db
+          .update(playersTable)
+          .set({ coins: sql`${playersTable.coins} + ${tournamentAward.prize}` })
+          .where(eq(playersTable.id, tournamentAward.playerId));
+      }
+    }
   }
 
   notifyRoomChanged(room.id);
@@ -1728,4 +1761,98 @@ export async function setTempleEffectInRooms(playerId: number, effect: TempleEff
     gp.templeEffect = effect;
     await saveRoomState(room, state);
   }
+}
+
+export const TOURNAMENT_PRIZE = 25_000_000;
+export const TOURNAMENT_BOTS = ["Майстер Леон", "Майстриня Віра", "Майстер Орест"];
+
+/** Starts a weekly tournament match: the player against three strong bots, standard rules. */
+export async function createTournamentRoom(
+  player: typeof playersTable.$inferSelect,
+  week: string,
+): Promise<RoomRow> {
+  const startingCash = 2000000;
+  const now = new Date().toISOString();
+  const seat = (id: number, overrides: Partial<StoredGamePlayer>): StoredGamePlayer => ({
+    id,
+    playerId: null,
+    username: "",
+    isBot: true,
+    color: PLAYER_COLORS[(id - 1) % PLAYER_COLORS.length],
+    position: 0,
+    cash: startingCash,
+    debt: 0,
+    loanInterestDue: 0,
+    inJail: false,
+    jailTurns: 0,
+    isBankrupt: false,
+    isVip: false,
+    activeTitle: "tycoon",
+    tokenSkin: "classic_gold",
+    diceSkin: "ivory_classic",
+    skipNextTurn: false,
+    moveBackwardNextTurn: false,
+    moveBackwardOnNextMove: false,
+    ...overrides,
+  });
+  const players: StoredGamePlayer[] = [
+    seat(1, {
+      playerId: player.id,
+      username: player.username,
+      isBot: false,
+      isVip: hasActiveVip(player),
+      activeTitle: player.activeTitle,
+      tokenSkin: player.equippedTokenSkin,
+      diceSkin: player.equippedDiceSkin,
+      nicknameEffect: player.equippedNicknameEffect,
+      avatarEffect: player.equippedAvatarEffect,
+      avatarFrame: player.equippedAvatarFrame,
+      avatar: player.equippedAvatar,
+    }),
+    ...TOURNAMENT_BOTS.map((name, i) => seat(i + 2, { username: name, botLevel: "strong" })),
+  ];
+  const name = `Турнір · ${player.username}`.slice(0, 40);
+  const state: StoredRoomState = {
+    players,
+    board: createInitialBoard(),
+    jackpotPool: 0,
+    currentTurnGamePlayerId: 1,
+    turnPhase: "roll",
+    lastDice: [],
+    turnNumber: 1,
+    turnStartedAt: now,
+    matchStartedAt: now,
+    winnerGamePlayerId: null,
+    activeAuction: null,
+    pendingTrades: [],
+    tournament: { week, prize: TOURNAMENT_PRIZE },
+    recentEvents: [{
+      id: 1,
+      type: "system",
+      text: `Тижневий турнір стартував! ${player.username} проти трьох майстрів. Перемога приносить ${TOURNAMENT_PRIZE.toLocaleString("uk-UA")} монет.`,
+      createdAt: now,
+    }],
+    nextLogId: 2,
+    nextTradeId: 1,
+  };
+  const [created] = await db
+    .insert(roomsTable)
+    .values({
+      name,
+      hostPlayerId: player.id,
+      hostUsername: player.username,
+      status: "playing",
+      maxPlayers: 4,
+      // Private so it stays out of the open lobby: it is one player's run, not a table to join.
+      isPrivate: true,
+      password: null,
+      isRanked: false,
+      roomMode: "classic",
+      startingCash,
+      creditLimit: 1000000,
+      turnTimerSec: 60,
+      stateJson: state,
+    })
+    .returning();
+  return created!;
 }
