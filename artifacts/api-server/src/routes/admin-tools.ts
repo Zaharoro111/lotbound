@@ -12,6 +12,7 @@ import {
   siteSettingsTable,
   type PlayerRow,
 } from "@workspace/db";
+import { liveLobbyStats, normalizeLobbyStats, readLobbyStats, saveLobbyStats } from "../lib/lobby-stats";
 import { getActivePlayer, hasActiveVip } from "../lib/session";
 import { notifyRoomChanged } from "../lib/room-events";
 import { removePlayerFromRoom, renamePlayerInRooms } from "./rooms";
@@ -481,6 +482,31 @@ router.put("/admin/announcement", async (req, res): Promise<void> => {
     .onConflictDoUpdate({ target: siteSettingsTable.key, set: { value, updatedAt: new Date() } });
   await audit(actor, "announcement", "site", "lobby", `[${tone}] ${text}`);
   res.json({ announcement: await readAnnouncement() });
+});
+
+// ---------------------------------------------------------------- lobby widgets
+
+/** The lobby counters as configured, with the live values next to them. */
+router.get("/admin/lobby-stats", async (req, res): Promise<void> => {
+  const actor = await requireStaff(req, res, true);
+  if (!actor) return;
+  const [settings, live] = await Promise.all([readLobbyStats(), liveLobbyStats()]);
+  res.json({ settings, live });
+});
+
+router.put("/admin/lobby-stats", async (req, res): Promise<void> => {
+  const actor = await requireStaff(req, res, true);
+  if (!actor) return;
+  const settings = normalizeLobbyStats(req.body);
+  await saveLobbyStats(settings);
+  const describe = (name: string, w: { mode: string; value: number }) => `${name}: ${w.mode === "manual" ? w.value : "авто"}`;
+  await audit(actor, "lobby_stats", "site", "lobby", [
+    describe("онлайн", settings.online),
+    describe("столи", settings.rooms),
+    describe("партії", settings.games),
+    `приз: ${settings.prize}`,
+  ].join(", "));
+  res.json({ settings, live: await liveLobbyStats() });
 });
 
 // ---------------------------------------------------------------- close all rooms of a player (moderation shortcut)

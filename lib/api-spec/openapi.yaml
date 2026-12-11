@@ -1778,7 +1778,7 @@ components:
           type: boolean
         roomMode:
           type: string
-          enum: [classic, property_gamble]
+          enum: [classic, blitz, high_stakes, crisis, fortune, jackpot_fever, property_gamble]
         startingCash:
           type: integer
         creditLimit:
@@ -1818,7 +1818,7 @@ components:
           type: boolean
         roomMode:
           type: string
-          enum: [classic, property_gamble]
+          enum: [classic, blitz, high_stakes, crisis, fortune, jackpot_fever, property_gamble]
         startingCash:
           type: integer
           minimum: 100000

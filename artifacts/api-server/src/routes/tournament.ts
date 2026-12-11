@@ -3,7 +3,8 @@ import { Router, type IRouter } from "express";
 import { db, roomsTable, tournamentWinsTable } from "@workspace/db";
 import { getActivePlayer } from "../lib/session";
 import { getKyivWeek } from "../lib/weekly-checkin";
-import { TOURNAMENT_BOTS, TOURNAMENT_PRIZE, createTournamentRoom } from "./rooms";
+import { getTournamentPrize } from "../lib/lobby-stats";
+import { TOURNAMENT_BOTS, createTournamentRoom } from "./rooms";
 
 /** Weekly tournament: anyone can play it right away, alone against three strong bots. */
 const router: IRouter = Router();
@@ -25,7 +26,7 @@ async function activeTournamentRoomId(playerId: number): Promise<number | null> 
 router.get("/tournament", async (req, res): Promise<void> => {
   const player = await getActivePlayer(req, res);
   const week = getKyivWeek();
-  const [winners, [mine], activeRoomId] = await Promise.all([
+  const [winners, [mine], activeRoomId, prize] = await Promise.all([
     db.select({ username: tournamentWinsTable.username, prize: tournamentWinsTable.prize, createdAt: tournamentWinsTable.createdAt })
       .from(tournamentWinsTable)
       .where(eq(tournamentWinsTable.week, week.weekStartDate))
@@ -35,9 +36,10 @@ router.get("/tournament", async (req, res): Promise<void> => {
       .from(tournamentWinsTable)
       .where(and(eq(tournamentWinsTable.playerId, player.id), eq(tournamentWinsTable.week, week.weekStartDate))),
     activeTournamentRoomId(player.id),
+    getTournamentPrize(),
   ]);
   res.json({
-    prize: TOURNAMENT_PRIZE,
+    prize,
     weekStartDate: week.weekStartDate,
     weekEndDate: week.weekEndDate,
     wonThisWeek: !!mine,
@@ -59,7 +61,7 @@ router.post("/tournament/start", async (req, res): Promise<void> => {
     res.json({ roomId: existing, resumed: true });
     return;
   }
-  const room = await createTournamentRoom(player, getKyivWeek().weekStartDate);
+  const room = await createTournamentRoom(player, getKyivWeek().weekStartDate, await getTournamentPrize());
   res.status(201).json({ roomId: room.id, resumed: false });
 });
 

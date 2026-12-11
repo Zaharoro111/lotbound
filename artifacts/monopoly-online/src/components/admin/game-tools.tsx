@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eraser, Megaphone } from "lucide-react";
+import { Activity, Coins, Dices, Eraser, LayoutDashboard, Megaphone, Swords } from "lucide-react";
 import { getGetAdminSummaryQueryKey, getListAuditLogsQueryKey } from "@workspace/api-client-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
@@ -13,12 +13,13 @@ import { adminFetch, adminKeys, type Announcement } from "@/lib/admin-api";
 import { errMsg } from "@/components/shell";
 import { AnnouncementBox } from "@/components/announcement-banner";
 
-/** Admin › Game tools: the lobby announcement and clean-up of inactive profiles. */
+/** Admin › Game tools: lobby widgets, the lobby announcement and clean-up of inactive profiles. */
 export function GameTools({ isAdmin }: { isAdmin: boolean }) {
   const { at } = useAdminT();
   if (!isAdmin) return <div className="panel p-10 text-center text-muted-foreground">{at("admin_only")}</div>;
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <LobbyStatsEditor />
       <AnnouncementEditor />
       <InactiveCleanup />
     </div>
@@ -137,6 +138,80 @@ function InactiveCleanup() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </section>
+  );
+}
+
+type Widget = { mode: "auto" | "manual"; value: number };
+interface LobbyStats { online: Widget; rooms: Widget; games: Widget; prize: number }
+type LiveStats = { online: number; rooms: number; games: number };
+
+/** The four lobby counters: live, or a number the admin sets; the prize is the real tournament prize. */
+function LobbyStatsEditor() {
+  const { at } = useAdminT();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["admin-tools", "lobby-stats"],
+    queryFn: () => adminFetch<{ settings: LobbyStats; live: LiveStats }>("/admin/lobby-stats"),
+  });
+  const [draft, setDraft] = useState<LobbyStats | null>(null);
+  useEffect(() => { if (current.data) setDraft(current.data.settings); }, [current.data]);
+
+  const save = useMutation({
+    mutationFn: (body: LobbyStats) => adminFetch<{ settings: LobbyStats; live: LiveStats }>("/admin/lobby-stats", { method: "PUT", body }),
+    onSuccess: (data) => {
+      qc.setQueryData(["admin-tools", "lobby-stats"], data);
+      void qc.invalidateQueries();
+      toast({ title: at("saved") });
+    },
+    onError: (e) => toast({ title: errMsg(e), variant: "destructive" }),
+  });
+
+  if (!draft || !current.data) return <section className="panel p-5 h-64 animate-pulse" />;
+  const live = current.data.live;
+  const rows: { key: "online" | "rooms" | "games"; label: string; icon: typeof Activity }[] = [
+    { key: "online", label: at("w_online"), icon: Activity },
+    { key: "rooms", label: at("w_rooms"), icon: Swords },
+    { key: "games", label: at("w_games"), icon: Dices },
+  ];
+  const setWidget = (key: "online" | "rooms" | "games", w: Partial<Widget>) => setDraft({ ...draft, [key]: { ...draft[key], ...w } });
+  const num = (v: string) => Math.max(0, Math.min(2_000_000_000, Number(v.replace(/[^0-9]/g, "")) || 0));
+
+  return (
+    <section className="panel p-5 space-y-4 lg:col-span-2" data-testid="lobby-stats-editor">
+      <div>
+        <h3 className="font-display text-lg flex items-center gap-2"><LayoutDashboard className="h-5 w-5 text-primary" />{at("lobby_title")}</h3>
+        <p className="text-xs text-muted-foreground mt-1">{at("lobby_hint")}</p>
+      </div>
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        {rows.map(({ key, label, icon: Icon }) => {
+          const w = draft[key];
+          return (
+            <div key={key} className="rounded-lg border border-border p-3 space-y-2" data-testid={`widget-${key}`}>
+              <div className="text-sm font-semibold flex items-center gap-1.5"><Icon className="h-4 w-4 text-primary" />{label}</div>
+              <div className="flex rounded-md border border-border p-0.5 text-xs">
+                {(["auto", "manual"] as const).map((m) => (
+                  <button key={m} type="button" onClick={() => setWidget(key, { mode: m, value: m === "manual" && w.mode === "auto" ? live[key] : w.value })}
+                    className={`flex-1 rounded px-2 py-1 font-semibold ${w.mode === m ? "bg-muted text-foreground" : "text-muted-foreground"}`}>
+                    {m === "auto" ? at("w_auto") : at("w_manual")}
+                  </button>
+                ))}
+              </div>
+              <Input inputMode="numeric" disabled={w.mode === "auto"} value={w.mode === "auto" ? String(live[key]) : String(w.value)}
+                onChange={(e) => setWidget(key, { value: num(e.target.value) })} className="tabular" data-testid={`input-widget-${key}`} />
+              <div className="text-[11px] text-muted-foreground tabular">{at("w_live_now")}: {live[key].toLocaleString()}</div>
+            </div>
+          );
+        })}
+        <div className="rounded-lg border border-primary/40 p-3 space-y-2" data-testid="widget-prize">
+          <div className="text-sm font-semibold flex items-center gap-1.5"><Coins className="h-4 w-4 text-primary" />{at("w_prize")}</div>
+          <Input inputMode="numeric" value={String(draft.prize)} onChange={(e) => setDraft({ ...draft, prize: num(e.target.value) })} className="tabular" data-testid="input-widget-prize" />
+          <div className="text-[11px] text-muted-foreground tabular">{draft.prize.toLocaleString()}</div>
+        </div>
+      </div>
+      <button type="button" onClick={() => save.mutate(draft)} disabled={save.isPending}
+        className="gold-btn h-10 px-6 rounded-md font-bold disabled:opacity-50" data-testid="button-save-widgets">{at("save")}</button>
     </section>
   );
 }

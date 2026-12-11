@@ -22,12 +22,14 @@ import { PropertyCardModal } from "@/components/game/property-card-modal";
 import { RentoriaCenter } from "@/components/game/rentoria-center";
 import { TradeModal } from "@/components/game/trade-modal";
 import { MatchSummaryModal } from "@/components/game/match-summary-modal";
+import { useModeText } from "@/lib/modes";
 import { useActions } from "@/components/game/use-game-actions";
 
 export default function Game() {
   const params = useParams<{ roomId: string }>();
   const roomId = Number(params.roomId);
   const { t, tile } = useI18n();
+  const { modeName, modeDesc } = useModeText();
   // Live updates arrive over the room stream; polling is only a slow safety net while it is up.
   const streamConnected = useRoomStream(roomId);
   const state = useGetRoomState(roomId, {
@@ -142,9 +144,9 @@ export default function Game() {
               {t("ranked")}
             </span>
           )}
-          {g.room.roomMode === "property_gamble" && (
-            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-secondary/15 text-secondary font-bold">
-              {t("mode_fun_badge")}
+          {g.room.roomMode !== "classic" && (
+            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-secondary/15 text-secondary font-bold" title={modeDesc(g.room.roomMode)} data-testid="badge-room-mode">
+              {modeName(g.room.roomMode)}
             </span>
           )}
           <span className="hidden sm:inline-flex items-center gap-1 text-xs text-muted-foreground" data-testid="timer-turn-countdown">
@@ -407,6 +409,8 @@ export default function Game() {
           tileLabel={selectedTile
             ? selectedTile.type === "property_gamble"
               ? t("tile_property_gamble")
+              : selectedTile.key === "tile_fortune"
+                ? modeName("fortune")
               : selectedTile.type === "jackpot"
                 ? t("tile_jackpot")
                 : tile(selectedTile.index)

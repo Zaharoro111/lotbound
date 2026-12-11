@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import {
   db,
   roomsTable,
@@ -77,6 +77,7 @@ import { logger } from "../lib/logger";
 import { notifyRoomChanged, subscribeRoom } from "../lib/room-events";
 import { openEventStream, type StreamWriter } from "../lib/compress";
 import { recordClanMatchResults } from "./clans";
+import { MATCH_XP, MODE_RULES, applyModeToBoard, levelForXp, modeAvailability, type RoomMode } from "../lib/room-modes";
 import {
   PLAYER_COLORS,
   createInitialBoard,
@@ -137,7 +138,7 @@ function serializeRoomSummary(room: RoomRow, viewerPlayerId?: number) {
     maxPlayers: room.maxPlayers,
     isPrivate: room.isPrivate,
     isRanked: room.isRanked,
-    roomMode: room.roomMode as "classic" | "property_gamble",
+    roomMode: room.roomMode as RoomMode,
     startingCash: room.startingCash,
     creditLimit: room.creditLimit,
     turnTimerSec: room.turnTimerSec,
@@ -319,11 +320,28 @@ async function writeRoomState(
               gamesPlayed: winnerRow.gamesPlayed + 1,
               rating: winnerRow.rating + (room.isRanked ? 35 : 0),
               xp: winnerRow.xp + xpBonus,
+              level: Math.max(winnerRow.level, levelForXp(winnerRow.xp + xpBonus)),
               coins: winnerRow.coins + 350,
             })
             .where(eq(playersTable.id, winnerRow.id));
         }
       }
+    }
+    // Everyone else who played it out also earns XP, so levels (and room modes) open with play.
+    const others = state.players
+      .filter((p) => !p.isBot && p.playerId && p.id !== winner?.id)
+      .map((p) => p.playerId!);
+    if (others.length) {
+      // A match abandoned in its first turns still counts as played, but gives no XP.
+      const xp = state.turnNumber >= 6 ? MATCH_XP : 0;
+      await db
+        .update(playersTable)
+        .set({
+          gamesPlayed: sql`${playersTable.gamesPlayed} + 1`,
+          xp: sql`${playersTable.xp} + ${xp}`,
+          level: sql`GREATEST(${playersTable.level}, FLOOR((1 + SQRT(1 + (${playersTable.xp} + ${xp}) / 25.0)) / 2)::int)`,
+        })
+        .where(inArray(playersTable.id, others));
     }
     await recordClanMatchResults(state, room.id);
     if (tournamentAward) {
@@ -447,7 +465,7 @@ router.get("/rooms", async (req, res): Promise<void> => {
       rooms.map(({ hostPlayerId, createdAt, ...room }) => ({
         ...room,
         status: room.status as "waiting" | "playing" | "finished",
-        roomMode: room.roomMode as "classic" | "property_gamble",
+        roomMode: room.roomMode as RoomMode,
         createdAt: createdAt.toISOString(),
         isHost: hostPlayerId === player.id,
       })),
@@ -486,14 +504,29 @@ router.post("/rooms", async (req, res): Promise<void> => {
     password,
     isRanked = true,
     roomMode = "classic",
-    startingCash = 2000000,
-    creditLimit = 1000000,
-    turnTimerSec = 60,
     botCount = 0,
   } = parsed.data;
-  const effectiveIsRanked = roomMode === "property_gamble" ? false : isRanked;
+  const modeRules = MODE_RULES[roomMode];
+  const access = modeAvailability(roomMode, player);
+  if (!access.available) {
+    res.status(403).json({
+      error: access.reason === "weekend"
+        ? "Цей режим відкритий лише в суботу та неділю"
+        : `Цей режим відкривається з ${modeRules.minLevel} рівня`,
+    });
+    return;
+  }
+  // The mode sets the economy; a VIP's private casual table may still change it.
+  const {
+    startingCash = modeRules.startingCash,
+    creditLimit = modeRules.creditLimit,
+    turnTimerSec = modeRules.turnTimerSec,
+  } = parsed.data;
+  const effectiveIsRanked = modeRules.rankedAllowed ? isRanked : false;
   const botCasualPreset = botCount > 0 && !isPrivate && !effectiveIsRanked;
-  const customRules = !botCasualPreset && (startingCash !== 2000000 || creditLimit !== 1000000 || turnTimerSec !== 60);
+  const customRules = !botCasualPreset && (
+    startingCash !== modeRules.startingCash || creditLimit !== modeRules.creditLimit || turnTimerSec !== modeRules.turnTimerSec
+  );
   if (customRules && (!hasActiveVip(player) || !isPrivate || effectiveIsRanked)) {
     res.status(403).json({ error: "Custom room rules require active VIP, a private room, and casual mode" });
     return;
@@ -555,7 +588,8 @@ router.post("/rooms", async (req, res): Promise<void> => {
   const autoStart = players.length >= 2 && actualBots > 0;
   const initialState: StoredRoomState = {
     players,
-    board: roomMode === "property_gamble" ? createPropertyGambleBoard() : createInitialBoard(),
+    board: roomMode === "property_gamble" ? createPropertyGambleBoard() : applyModeToBoard(roomMode, createInitialBoard()),
+    rules: { startBonus: modeRules.startBonus, jackpotShare: modeRules.jackpotShare },
     jackpotPool: 0,
     currentTurnGamePlayerId: 1,
     turnPhase: autoStart ? "roll" : "waiting",
@@ -1763,13 +1797,13 @@ export async function setTempleEffectInRooms(playerId: number, effect: TempleEff
   }
 }
 
-export const TOURNAMENT_PRIZE = 25_000_000;
 export const TOURNAMENT_BOTS = ["Майстер Леон", "Майстриня Віра", "Майстер Орест"];
 
 /** Starts a weekly tournament match: the player against three strong bots, standard rules. */
 export async function createTournamentRoom(
   player: typeof playersTable.$inferSelect,
   week: string,
+  prize: number,
 ): Promise<RoomRow> {
   const startingCash = 2000000;
   const now = new Date().toISOString();
@@ -1825,11 +1859,11 @@ export async function createTournamentRoom(
     winnerGamePlayerId: null,
     activeAuction: null,
     pendingTrades: [],
-    tournament: { week, prize: TOURNAMENT_PRIZE },
+    tournament: { week, prize },
     recentEvents: [{
       id: 1,
       type: "system",
-      text: `Тижневий турнір стартував! ${player.username} проти трьох майстрів. Перемога приносить ${TOURNAMENT_PRIZE.toLocaleString("uk-UA")} монет.`,
+      text: `Тижневий турнір стартував! ${player.username} проти трьох майстрів. Перемога приносить ${prize.toLocaleString("uk-UA")} монет.`,
       createdAt: now,
     }],
     nextLogId: 2,

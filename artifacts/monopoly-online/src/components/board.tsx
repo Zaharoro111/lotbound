@@ -38,6 +38,8 @@ import {
   UtensilsCrossed,
   Wheat,
 } from "lucide-react";
+import { Sparkles } from "lucide-react";
+import { useModeText } from "@/lib/modes";
 import type { BoardTile, GamePlayer } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n-context";
 import { cn } from "@/lib/utils";
@@ -202,6 +204,7 @@ export function Board({
   onMovingChange?: (movingPlayerIds: number[]) => void;
 }) {
   const { tile, t: tr } = useI18n();
+  const { modeName } = useModeText();
   const ownerColor = (id?: number | null) => players.find((p) => p.id === id)?.color ?? null;
   const gridRef = useRef<HTMLDivElement | null>(null);
   const tileRefs = useRef<(HTMLElement | null)[]>([]);
@@ -222,12 +225,14 @@ export function Board({
           const owner = ownerColor(t.ownerPlayerId);
           const isPurchasable = t.type === "property" || t.type === "railroad" || t.type === "utility";
           const isSpecialSlate = !isPurchasable && s !== "c";
-          const Icon = t.type === "jackpot" ? Trophy : TILE_ICONS[t.index];
+          const Icon = t.type === "jackpot" ? Trophy : t.key === "tile_fortune" ? Sparkles : TILE_ICONS[t.index];
           const bandColor = isPurchasable ? groupColor(t.colorGroup) : null;
           const rentNow = owner ? currentTileRent(board, t) : 0;
           const stripText = owner ? formatShortT(rentNow) : t.price > 0 ? formatShortT(t.price) : "";
           const label = t.type === "property_gamble"
             ? tr("tile_property_gamble")
+            : t.key === "tile_fortune"
+              ? modeName("fortune")
             : t.type === "jackpot"
               ? tr("tile_jackpot")
               : tile(t.index);

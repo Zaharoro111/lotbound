@@ -1,4 +1,4 @@
-import { TOURNAMENT_PRIZE } from "./rooms";
+import { shownLobbyStats } from "../lib/lobby-stats";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, playersTable, roomsTable } from "@workspace/db";
@@ -13,17 +13,8 @@ router.get("/overview", async (req, res): Promise<void> => {
 
   // Aggregates in SQL: this is polled by every lobby viewer, so it must not
   // load every player and every room (with its game state) each time.
-  const [[playerStats], [roomStats], winners] = await Promise.all([
-    db
-      .select({
-        count: sql<number>`count(*)`.mapWith(Number),
-        gamesPlayed: sql<number>`coalesce(sum(${playersTable.gamesPlayed}), 0)`.mapWith(Number),
-      })
-      .from(playersTable),
-    db
-      .select({ active: sql<number>`count(*)`.mapWith(Number) })
-      .from(roomsTable)
-      .where(inArray(roomsTable.status, ["waiting", "playing"])),
+  const [stats, winners] = await Promise.all([
+    shownLobbyStats(),
     db
       .select({
         name: roomsTable.name,
@@ -38,9 +29,6 @@ router.get("/overview", async (req, res): Promise<void> => {
       .limit(5),
   ]);
 
-  const activeRoomsCount = roomStats?.active ?? 0;
-  const totalGamesPlayed = playerStats?.gamesPlayed ?? 0;
-  const playerCount = playerStats?.count ?? 0;
 
   const recentWinners = winners.map((r) => ({
     roomName: r.name,
@@ -51,11 +39,12 @@ router.get("/overview", async (req, res): Promise<void> => {
 
   res.json(
     GetLobbyOverviewResponse.parse({
-      onlinePlayers: Math.max(playerCount, 6) + activeRoomsCount * 2,
-      activeRoomsCount,
-      totalGamesPlayed,
+      // Live counts, or the admin's own numbers (Admin → Game tools → Lobby widgets).
+      onlinePlayers: stats.online,
+      activeRoomsCount: stats.rooms,
+      totalGamesPlayed: stats.games,
       // Shown in the lobby as the weekly tournament prize (coins), see routes/tournament.ts.
-      weeklyPrizePoolGems: TOURNAMENT_PRIZE,
+      weeklyPrizePoolGems: stats.prize,
       recentWinners,
     }),
   );

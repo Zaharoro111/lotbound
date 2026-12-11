@@ -106,6 +106,8 @@ export interface StoredRoomState {
   pendingTrades: StoredTradeOffer[];
   /** Set for a weekly tournament match against strong bots; the prize is paid once per player per week. */
   tournament?: { week: string; prize: number };
+  /** Economy of the room's mode (missing in rooms created before modes: classic values apply). */
+  rules?: { startBonus: number; jackpotShare: number };
   recentEvents: StoredGameLogEntry[];
   nextLogId: number;
   nextTradeId: number;

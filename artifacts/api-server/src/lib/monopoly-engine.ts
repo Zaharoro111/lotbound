@@ -177,6 +177,11 @@ function fmtUsd(n: number): string {
   return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")}$`;
 }
 
+/** Money for passing Start in this room's mode. */
+export function startBonus(state: StoredRoomState): number {
+  return state.rules?.startBonus ?? 200000;
+}
+
 /** Temple effect: blessed players get 15% more from Start, the jackpot and casino wins; cursed players 15% less. */
 export const TEMPLE_EFFECT_PERCENT = 15;
 
@@ -410,7 +415,7 @@ export function payLandingCharge(
     const tile = state.board[gp.position];
     const owner = tile && state.players.find((player) => player.id === tile.ownerPlayerId);
     if (state.board.some((boardTile) => boardTile.type === "jackpot")) {
-      jackpotContribution = Math.floor(charge.amount * JACKPOT_RENT_SHARE);
+      jackpotContribution = Math.floor(charge.amount * (state.rules?.jackpotShare ?? JACKPOT_RENT_SHARE));
       state.jackpotPool = Math.max(0, state.jackpotPool ?? 0) + jackpotContribution;
     }
     if (owner && !owner.isBankrupt) owner.cash += charge.amount - jackpotContribution;
@@ -478,7 +483,7 @@ function applyEventCard(state: StoredRoomState, gp: StoredGamePlayer, card: (typ
   let description: string = card.description;
   if (card.effect === "start") {
     gp.position = 0;
-    const start = templePayout(gp, 200000);
+    const start = templePayout(gp, startBonus(state));
     gp.cash += start.amount;
     if (start.note) description = `${description} Старт: +${fmtUsd(start.amount)}${start.note}.`;
   } else if (card.effect === "lottery") {
@@ -596,7 +601,7 @@ export function rollDiceForPlayer(state: StoredRoomState, gp: StoredGamePlayer):
   gp.position = newPos;
 
   if (!moveBackward && newPos < oldPos) {
-    const start = templePayout(gp, 200000);
+    const start = templePayout(gp, startBonus(state));
     gp.cash += start.amount;
     if (gp.debt > 0) {
       const interest = Math.ceil(gp.debt * 0.1);

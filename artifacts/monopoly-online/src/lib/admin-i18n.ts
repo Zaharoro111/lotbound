@@ -30,7 +30,7 @@ const en = {
   tone: "Style", tone_info: "Info", tone_success: "Good news", tone_warning: "Warning",
   publish: "Publish", remove: "Remove", published: "Announcement published", removed: "Announcement removed", current: "Live now",
   cleanup: "Clean up inactive profiles", cleanup_hint: "Deletes profiles nobody has used for the chosen number of days. Never touches staff, active VIPs, players who paid, or anyone seated at a table.",
-  cleanup_check: "Check", cleanup_found: "Profiles to delete", cleanup_run: "Delete them", cleanup_done: "Profiles deleted", cleanup_none: "Nothing to clean up.",
+  cleanup_check: "Check", cleanup_found: "Profiles to delete", cleanup_run: "Delete them", cleanup_done: "Profiles deleted", cleanup_none: "Nothing to clean up.", lobby_title: "Lobby widgets", lobby_hint: "Each counter is either live or your own number. The prize is the real weekly tournament prize: the next tournaments pay this amount.", w_online: "Online now", w_rooms: "Live tables", w_games: "Games played", w_prize: "Weekly tournament prize (coins)", w_auto: "Live", w_manual: "My number", w_live_now: "live now", save: "Save", saved: "Widgets saved",
   confirm: "Confirm", cancel: "Cancel",
   ago_now: "just now", ago_min: "min ago", ago_h: "h ago", ago_d: "d ago",
 };
@@ -64,7 +64,7 @@ const uk: AdminDict = {
   tone: "Вигляд", tone_info: "Інформація", tone_success: "Гарна новина", tone_warning: "Попередження",
   publish: "Опублікувати", remove: "Прибрати", published: "Оголошення опубліковано", removed: "Оголошення прибрано", current: "Зараз показується",
   cleanup: "Очищення неактивних профілів", cleanup_hint: "Видаляє профілі, якими не користувалися вказану кількість днів. Не чіпає команду, активних VIP, гравців, які платили, і тих, хто зараз за столом.",
-  cleanup_check: "Перевірити", cleanup_found: "Профілів до видалення", cleanup_run: "Видалити їх", cleanup_done: "Профілі видалено", cleanup_none: "Нічого очищати.",
+  cleanup_check: "Перевірити", cleanup_found: "Профілів до видалення", cleanup_run: "Видалити їх", cleanup_done: "Профілі видалено", cleanup_none: "Нічого очищати.", lobby_title: "Віджети лобі", lobby_hint: "Кожен лічильник — або живе значення, або ваше число. Приз — справжній приз тижневого турніру: наступні турніри виплачуватимуть саме цю суму.", w_online: "Зараз онлайн", w_rooms: "Живі столи", w_games: "Зіграно партій", w_prize: "Приз тижневого турніру (монети)", w_auto: "Живе", w_manual: "Своє число", w_live_now: "зараз насправді", save: "Зберегти", saved: "Віджети збережено",
   confirm: "Підтвердити", cancel: "Скасувати",
   ago_now: "щойно", ago_min: "хв тому", ago_h: "год тому", ago_d: "дн тому",
 };
@@ -95,7 +95,7 @@ const ru: AdminDict = {
   tone: "Вид", tone_info: "Информация", tone_success: "Хорошая новость", tone_warning: "Предупреждение",
   publish: "Опубликовать", remove: "Убрать", published: "Объявление опубликовано", removed: "Объявление убрано", current: "Сейчас показывается",
   cleanup: "Очистка неактивных профилей", cleanup_hint: "Удаляет профили, которыми не пользовались указанное число дней. Не трогает команду, активных VIP, платящих игроков и тех, кто сейчас за столом.",
-  cleanup_check: "Проверить", cleanup_found: "Профилей к удалению", cleanup_run: "Удалить их", cleanup_done: "Профили удалены", cleanup_none: "Нечего очищать.",
+  cleanup_check: "Проверить", cleanup_found: "Профилей к удалению", cleanup_run: "Удалить их", cleanup_done: "Профили удалены", cleanup_none: "Нечего очищать.", lobby_title: "Виджеты лобби", lobby_hint: "Каждый счётчик — либо живое значение, либо ваше число. Приз — настоящий приз недельного турнира: следующие турниры будут выплачивать именно эту сумму.", w_online: "Сейчас онлайн", w_rooms: "Живые столы", w_games: "Сыграно партий", w_prize: "Приз недельного турнира (монеты)", w_auto: "Живое", w_manual: "Своё число", w_live_now: "сейчас на самом деле", save: "Сохранить", saved: "Виджеты сохранены",
   confirm: "Подтвердить", cancel: "Отмена",
   ago_now: "только что", ago_min: "мин назад", ago_h: "ч назад", ago_d: "дн назад",
 };

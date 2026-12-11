@@ -19,9 +19,12 @@ import { ErrorState, errMsg } from "@/components/shell";
 import { cn } from "@/lib/utils";
 import { WeeklyCheckinCard } from "@/components/weekly-checkin-card";
 import { TournamentCard } from "@/components/tournament-card";
+import { ModePicker } from "@/components/mode-picker";
+import { useModeText, useRoomModes } from "@/lib/modes";
 
 export default function Lobby() {
   const { t, fmt } = useI18n();
+  const { modeName, modeDesc } = useModeText();
   const [, nav] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -172,7 +175,7 @@ export default function Lobby() {
                     <div className="font-bold flex items-center gap-2 truncate">
                       {r.isPrivate && <Lock className="h-3.5 w-3.5 text-muted-foreground" />}{r.name}
                       {r.isRanked && <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/15 text-primary font-bold">{t("ranked")}</span>}
-                      {r.roomMode === "property_gamble" && <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-secondary/15 text-secondary font-bold">{t("mode_fun_badge")}</span>}
+                      {r.roomMode !== "classic" && <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-secondary/15 text-secondary font-bold" title={modeDesc(r.roomMode)}>{modeName(r.roomMode)}</span>}
                     </div>
                     <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-4 gap-y-1">
                       <span>{t("host")}: {r.hostUsername}</span>
@@ -271,12 +274,23 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
     botCount: number;
   }>({ name: "", maxPlayers: 4, isPrivate: false, password: "", isRanked: true, roomMode: "classic", startingCash: 2000000, creditLimit: 1000000, turnTimerSec: 60, botCount: 0 });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
-  const setRoomMode = (roomMode: GameRoomSummary["roomMode"]) =>
-    setF((current) => ({ ...current, roomMode, isRanked: roomMode === "property_gamble" ? false : current.isRanked }));
+  const modes = useRoomModes(open);
+  const modeInfo = modes.data?.modes.find((m) => m.id === f.roomMode);
+  // Picking a mode loads its economy; a VIP's private casual table can still adjust it.
+  const setRoomMode = (roomMode: GameRoomSummary["roomMode"]) => {
+    const m = modes.data?.modes.find((x) => x.id === roomMode);
+    setF((current) => ({
+      ...current,
+      roomMode,
+      isRanked: m && !m.rankedAllowed ? false : current.isRanked,
+      ...(m ? { startingCash: m.startingCash, creditLimit: m.creditLimit, turnTimerSec: m.turnTimerSec } : {}),
+    }));
+  };
   const submit = () => {
     if (f.name.trim().length < 2) return;
     const botCasualPreset = f.botCount > 0 && !f.isPrivate && !f.isRanked;
-    const customRules = !botCasualPreset && (f.startingCash !== 2000000 || f.creditLimit !== 1000000 || f.turnTimerSec !== 60);
+    const defaults = modeInfo ?? { startingCash: 2000000, creditLimit: 1000000, turnTimerSec: 60 };
+    const customRules = !botCasualPreset && (f.startingCash !== defaults.startingCash || f.creditLimit !== defaults.creditLimit || f.turnTimerSec !== defaults.turnTimerSec);
     if (customRules && (!isVip || !f.isPrivate || f.isRanked)) {
       toast({ title: t("vip_custom_room_hint"), variant: "destructive" });
       return;
@@ -321,25 +335,7 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
           </div>
           <div>
             <Label>{t("room_mode")}</Label>
-            <div className="grid grid-cols-2 gap-2 mt-1.5">
-              {(["classic", "property_gamble"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setRoomMode(mode)}
-                  data-testid={`button-room-mode-${mode}`}
-                  className={cn(
-                    "min-h-10 rounded-md border px-3 text-sm font-semibold",
-                    f.roomMode === mode ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted",
-                  )}
-                >
-                  {t(mode === "classic" ? "mode_classic" : "mode_property_gamble")}
-                </button>
-              ))}
-            </div>
-            {f.roomMode === "property_gamble" && (
-              <p className="text-xs text-muted-foreground mt-2">{t("mode_property_gamble_hint")}</p>
-            )}
+            <ModePicker overview={modes.data} loading={modes.isLoading} value={f.roomMode} onChange={setRoomMode} />
           </div>
           {sliders.map((s) => (
             <div key={s.k} className={cn(!customRulesAllowed && "opacity-55")}>
@@ -349,7 +345,7 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
           ))}
           {!customRulesAllowed && <p className="text-xs text-muted-foreground">{t("vip_custom_room_hint")}</p>}
           <div className="grid grid-cols-2 gap-3">
-            <label className={cn("panel p-3 flex items-center justify-between text-sm font-semibold", f.roomMode === "property_gamble" && "opacity-60")}>{t("ranked")}<Switch checked={f.isRanked} disabled={f.roomMode === "property_gamble"} onCheckedChange={(v) => set("isRanked", v)} data-testid="switch-ranked" /></label>
+            <label className={cn("panel p-3 flex items-center justify-between text-sm font-semibold", modeInfo && !modeInfo.rankedAllowed && "opacity-60")}>{t("ranked")}<Switch checked={f.isRanked} disabled={!!modeInfo && !modeInfo.rankedAllowed} onCheckedChange={(v) => set("isRanked", v)} data-testid="switch-ranked" /></label>
             <label className="panel p-3 flex items-center justify-between text-sm font-semibold">{t("private")}<Switch checked={f.isPrivate} onCheckedChange={(v) => set("isPrivate", v)} data-testid="switch-private" /></label>
           </div>
           {f.isPrivate && <Input type="password" placeholder={t("password")} value={f.password} onChange={(e) => set("password", e.target.value)} data-testid="input-create-password" />}
