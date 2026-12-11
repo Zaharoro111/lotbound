@@ -41,7 +41,21 @@ app.use("/api", router);
 
 // Outside Replit, the same server also serves the game website (see static-site.ts).
 const staticDir = process.env["STATIC_DIR"];
-if (staticDir) app.use(staticSite(staticDir));
+if (staticDir) {
+  // Pages opened on another address (e.g. the host's own *.onrender.com) move to the
+  // main domain, so search engines index one site. API calls are left alone.
+  const canonicalHost = process.env["CANONICAL_HOST"];
+  if (canonicalHost) {
+    app.use((req, res, next) => {
+      if ((req.method === "GET" || req.method === "HEAD") && !req.path.startsWith("/api") && req.hostname !== canonicalHost && req.hostname.endsWith(".onrender.com")) {
+        res.redirect(301, `https://${canonicalHost}${req.originalUrl}`);
+        return;
+      }
+      next();
+    });
+  }
+  app.use(staticSite(staticDir));
+}
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (err instanceof SessionRequiredError) {
     res.status(401).json({ error: "Create a guest session to continue" });
