@@ -18,6 +18,8 @@ import {
   ownsFullColorGroup,
   payLandingCharge,
   placeBid,
+  placeCasinoBet,
+  templePayout,
   proposeTrade,
   repayLoan,
   resolveActiveAuction,
@@ -685,6 +687,37 @@ describe("admin removes a player from a match", () => {
     assert.equal(s.turnPhase, "finished");
     assert.equal(s.winnerGamePlayerId, 1);
     assert.equal(removePlayerFromMatch(s, 2, "removed"), false);
+  });
+});
+
+describe("temple blessing and curse", () => {
+  const later = () => new Date(Date.now() + 3_600_000).toISOString();
+
+  test("blessing adds 15%, curse takes 15%, nothing otherwise", () => {
+    assert.equal(templePayout(player(1, { templeEffect: { kind: "blessing", until: later() } }), 200000).amount, 230000);
+    assert.equal(templePayout(player(1, { templeEffect: { kind: "curse", until: later() } }), 200000).amount, 170000);
+    assert.equal(templePayout(player(1), 200000).amount, 200000);
+  });
+
+  test("an expired effect and bots are not affected", () => {
+    const past = new Date(Date.now() - 1000).toISOString();
+    assert.equal(templePayout(player(1, { templeEffect: { kind: "blessing", until: past } }), 1000).amount, 1000);
+    assert.equal(templePayout(player(1, { isBot: true, templeEffect: { kind: "curse", until: later() } }), 1000).amount, 1000);
+  });
+
+  test("a blessed player's casino win is 15% bigger", () => {
+    const s = game([player(1, { position: 21, templeEffect: { kind: "blessing", until: later() } }), player(2)]);
+    s.turnPhase = "action";
+    const gp = s.players[0];
+    const before = gp.cash;
+    const random = Math.random;
+    Math.random = () => 0; // the wheel lands on red
+    try {
+      assert.equal(placeCasinoBet(s, gp, "red", 100).ok, true);
+    } finally {
+      Math.random = random;
+    }
+    assert.equal(gp.cash, before - 100 + 230);
   });
 });
 

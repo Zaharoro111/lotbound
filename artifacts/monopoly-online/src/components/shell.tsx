@@ -1,6 +1,6 @@
 import { Suspense, lazy, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Languages, AlertTriangle, RotateCcw } from "lucide-react";
+import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Church, Languages, AlertTriangle, RotateCcw } from "lucide-react";
 import { useGetCurrentPlayer } from "@workspace/api-client-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n-context";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 // The help center carries long articles in six languages; it loads on its own.
 import { AnnouncementBanner } from "@/components/announcement-banner";
+import { TempleBadge } from "@/components/temple-badge";
 
 const HelpCenter = lazy(() => import("@/components/help-center").then((m) => ({ default: m.HelpCenter })));
 
@@ -46,6 +47,7 @@ export function Shell({ children }: { children: ReactNode }) {
     { href: "/store", label: t("nav_store"), icon: ShoppingBag },
     { href: "/battle-pass", label: t("nav_battle_pass"), icon: Ticket },
     { href: "/clans", label: t("nav_clans"), icon: Users },
+    { href: "/temple", label: t("nav_temple"), icon: Church },
     { href: "/settings", label: t("nav_settings"), icon: Settings },
     ...(me && me.role !== "player" ? [{ href: "/admin", label: t("nav_admin"), icon: ShieldCheck }] : []),
   ];
@@ -76,6 +78,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <span className="flex items-center gap-1.5 px-2"><Gem className="h-4 w-4 text-secondary" /><span data-testid="text-gems">{me.gems.toLocaleString()}</span></span>
               </div>
             )}
+            {me && <TempleBadge />}
             <Suspense fallback={<HelpCenterPlaceholder />}>
               <HelpCenter />
             </Suspense>

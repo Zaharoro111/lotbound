@@ -10,6 +10,7 @@ import rewardsRouter from "./rewards";
 import rouletteRouter from "./roulette";
 import clansRouter from "./clans";
 import battlePassRouter from "./battle-pass";
+import templeRouter from "./temple";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(rewardsRouter);
 router.use(rouletteRouter);
 router.use(clansRouter);
 router.use(battlePassRouter);
+router.use(templeRouter);
 
 export default router;

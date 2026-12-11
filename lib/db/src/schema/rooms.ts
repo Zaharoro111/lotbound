@@ -23,6 +23,8 @@ export interface StoredGamePlayer {
   avatarFrame?: string;
   avatar?: string;
   lastBuildTurnNumber?: number;
+  /** Temple blessing/curse of the real player, refreshed before their payouts. */
+  templeEffect?: { kind: "blessing" | "curse"; until: string } | null;
   skipNextTurn?: boolean;
   moveBackwardNextTurn?: boolean;
   moveBackwardOnNextMove?: boolean;

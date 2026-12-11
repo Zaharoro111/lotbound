@@ -7,6 +7,7 @@ import {
   playersTable,
   type RoomRow,
   type StoredRoomState,
+  type StoredGamePlayer,
 } from "@workspace/db";
 import {
   ListRoomsResponse,
@@ -929,6 +930,7 @@ router.post("/rooms/:roomId/roll", async (req, res): Promise<void> => {
     return;
   }
 
+  await refreshTempleEffect(currentGp);
   rollDiceForPlayer(state, currentGp);
   if (isTurnComplete(state)) {
     advanceTurn(state);
@@ -964,6 +966,7 @@ router.post("/rooms/:roomId/event-card", async (req, res): Promise<void> => {
     return;
   }
 
+  await refreshTempleEffect(currentGp);
   const result = chooseEventCardForPlayer(state, currentGp, body.data.slot);
   if (!result.ok) {
     res.status(400).json({ error: result.error });
@@ -1116,6 +1119,7 @@ router.post("/rooms/:roomId/casino/bet", async (req, res): Promise<void> => {
     return;
   }
 
+  await refreshTempleEffect(currentGp);
   const result = placeCasinoBet(state, currentGp, body.data.color, body.data.amount);
   if (!result.ok) {
     res.status(400).json({ error: result.error });
@@ -1695,3 +1699,33 @@ export async function renamePlayerInRooms(playerId: number, username: string): P
 }
 
 export default router;
+
+type TempleEffect = NonNullable<StoredGamePlayer["templeEffect"]>;
+
+function templeEffectOf(row: { templeEffect: string | null; templeEffectUntil: Date | null }): TempleEffect | null {
+  if ((row.templeEffect !== "blessing" && row.templeEffect !== "curse") || !row.templeEffectUntil) return null;
+  if (row.templeEffectUntil.getTime() <= Date.now()) return null;
+  return { kind: row.templeEffect, until: row.templeEffectUntil.toISOString() };
+}
+
+/** Copies the player's current temple blessing/curse onto their seat before a payout can happen. */
+async function refreshTempleEffect(gp: StoredGamePlayer): Promise<void> {
+  if (!gp.playerId || gp.isBot) return;
+  const [row] = await db
+    .select({ templeEffect: playersTable.templeEffect, templeEffectUntil: playersTable.templeEffectUntil })
+    .from(playersTable)
+    .where(eq(playersTable.id, gp.playerId));
+  gp.templeEffect = row ? templeEffectOf(row) : null;
+}
+
+/** After a temple offering, the new effect applies at once in every table the player sits at. */
+export async function setTempleEffectInRooms(playerId: number, effect: TempleEffect | null): Promise<void> {
+  const rooms = await db.select().from(roomsTable).where(ne(roomsTable.status, "finished"));
+  for (const room of rooms) {
+    const state = structuredClone(room.stateJson);
+    const gp = state.players.find((p) => p.playerId === playerId);
+    if (!gp) continue;
+    gp.templeEffect = effect;
+    await saveRoomState(room, state);
+  }
+}

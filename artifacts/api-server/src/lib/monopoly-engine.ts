@@ -177,6 +177,26 @@ function fmtUsd(n: number): string {
   return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")}$`;
 }
 
+/** Temple effect: blessed players get 15% more from Start, the jackpot and casino wins; cursed players 15% less. */
+export const TEMPLE_EFFECT_PERCENT = 15;
+
+export function templeMultiplier(gp: StoredGamePlayer, now = Date.now()): number {
+  const effect = gp.templeEffect;
+  if (!effect || gp.isBot || !(Date.parse(effect.until) > now)) return 1;
+  return effect.kind === "blessing" ? 1 + TEMPLE_EFFECT_PERCENT / 100 : 1 - TEMPLE_EFFECT_PERCENT / 100;
+}
+
+/** Applies the temple effect to a payout; returns the amount and a note for the game log ("" if none). */
+export function templePayout(gp: StoredGamePlayer, amount: number): { amount: number; note: string } {
+  const m = templeMultiplier(gp);
+  if (m === 1 || amount <= 0) return { amount, note: "" };
+  const adjusted = Math.round(amount * m);
+  return {
+    amount: adjusted,
+    note: m > 1 ? ` (благословення храму +${TEMPLE_EFFECT_PERCENT}%)` : ` (прокляття храму −${TEMPLE_EFFECT_PERCENT}%)`,
+  };
+}
+
 function applyPropertyGamble(state: StoredRoomState, gp: StoredGamePlayer): void {
   const assetTypes = new Set(["property", "railroad", "utility"]);
   const assets = state.board.filter((tile) => assetTypes.has(tile.type));
@@ -458,7 +478,9 @@ function applyEventCard(state: StoredRoomState, gp: StoredGamePlayer, card: (typ
   let description: string = card.description;
   if (card.effect === "start") {
     gp.position = 0;
-    gp.cash += 200000;
+    const start = templePayout(gp, 200000);
+    gp.cash += start.amount;
+    if (start.note) description = `${description} Старт: +${fmtUsd(start.amount)}${start.note}.`;
   } else if (card.effect === "lottery") {
     if (Math.random() < 0.5) {
       gp.cash += 300000;
@@ -574,7 +596,8 @@ export function rollDiceForPlayer(state: StoredRoomState, gp: StoredGamePlayer):
   gp.position = newPos;
 
   if (!moveBackward && newPos < oldPos) {
-    gp.cash += 200000;
+    const start = templePayout(gp, 200000);
+    gp.cash += start.amount;
     if (gp.debt > 0) {
       const interest = Math.ceil(gp.debt * 0.1);
       const paidInterest = spendAvailableCash(gp, interest);
@@ -582,10 +605,10 @@ export function rollDiceForPlayer(state: StoredRoomState, gp: StoredGamePlayer):
       addLog(
         state,
         "loan",
-        `${gp.username} пройшов Старт (+200 000$) і сплатив відсотки за кредитом (-${fmtUsd(paidInterest)} з ${fmtUsd(interest)}).`,
+        `${gp.username} пройшов Старт (+${fmtUsd(start.amount)}${start.note}) і сплатив відсотки за кредитом (-${fmtUsd(paidInterest)} з ${fmtUsd(interest)}).`,
       );
     } else {
-      addLog(state, "roll", `${gp.username} пройшов Старт і отримав +200 000$.`);
+      addLog(state, "roll", `${gp.username} пройшов Старт і отримав +${fmtUsd(start.amount)}${start.note}.`);
     }
   }
 
@@ -625,9 +648,17 @@ export function rollDiceForPlayer(state: StoredRoomState, gp: StoredGamePlayer):
   if (tile.type === "jackpot") {
     const prize = Math.max(0, state.jackpotPool ?? 0);
     if (prize > 0) {
-      gp.cash += prize;
-      state.jackpotPool = 0;
-      addLog(state, "event", `${gp.username} забирає джекпот ${fmtUsd(prize)}! Призовий фонд обнулено.`);
+      const won = templePayout(gp, prize);
+      gp.cash += won.amount;
+      // A cursed player's lost 15% stays in the pool for the next winner.
+      state.jackpotPool = Math.max(0, prize - won.amount);
+      addLog(
+        state,
+        "event",
+        state.jackpotPool > 0
+          ? `${gp.username} забирає джекпот ${fmtUsd(won.amount)}${won.note}! У фонді лишається ${fmtUsd(state.jackpotPool)}.`
+          : `${gp.username} забирає джекпот ${fmtUsd(won.amount)}${won.note}! Призовий фонд обнулено.`,
+      );
     } else {
       addLog(state, "event", `${gp.username} потрапляє на Джекпот, але призовий фонд поки порожній.`);
     }
@@ -728,12 +759,12 @@ export function placeCasinoBet(
   if (!spendCash(gp, amount)) return { ok: false, error: "Недостатньо готівки для ставки" };
 
   if (result === color) {
-    const payout = amount * (result === "green" ? 3 : 2);
-    gp.cash += payout;
+    const payout = templePayout(gp, amount * (result === "green" ? 3 : 2));
+    gp.cash += payout.amount;
     addLog(
       state,
       "event",
-      `${gp.username} ставить ${fmtUsd(amount)} на ${colorNames[color]}. Випало ${colorNames[result]} — виплата ${fmtUsd(payout)}.`,
+      `${gp.username} ставить ${fmtUsd(amount)} на ${colorNames[color]}. Випало ${colorNames[result]} — виплата ${fmtUsd(payout.amount)}${payout.note}.`,
     );
   } else {
     addLog(

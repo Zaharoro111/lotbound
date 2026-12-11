@@ -436,3 +436,17 @@ h1,h2,h3,.font-display { font-family: var(--app-font-display); letter-spacing: .
 @media (prefers-reduced-motion: reduce) {
   .lb-tilt-in, .lb-rise, .lb-die-roll { animation: none; }
 }
+
+/* Temple altar: a round seal with a slowly turning ring of light. */
+@keyframes temple-ring { to { transform: rotate(360deg); } }
+@keyframes temple-breathe { 0%,100% { box-shadow: 0 0 24px 2px hsl(42 95% 55% / .25), inset 0 0 18px hsl(42 95% 60% / .15); } 50% { box-shadow: 0 0 42px 8px hsl(42 95% 55% / .4), inset 0 0 26px hsl(42 95% 60% / .25); } }
+@keyframes temple-reveal { from { opacity: 0; transform: scale(.85); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.temple-altar-ring {
+  background: conic-gradient(from 0deg, hsl(42 95% 58%), hsl(280 70% 55%), hsl(42 95% 58%), hsl(200 90% 60%), hsl(42 95% 58%));
+  animation: temple-ring 9s linear infinite; }
+.temple-altar[data-deciding="true"] .temple-altar-ring { animation-duration: .9s; }
+.temple-altar-face { animation: temple-breathe 3.2s ease-in-out infinite; }
+.temple-reveal { animation: temple-reveal .6s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .temple-altar-ring, .temple-altar-face, .temple-reveal { animation: none; }
+}

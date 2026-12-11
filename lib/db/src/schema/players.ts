@@ -34,6 +34,9 @@ export const playersTable = pgTable("players", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   /** Last request from this player (updated at most every few minutes). */
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  /** Temple: "blessing" (+15%) or "curse" (-15%) to Start, jackpot and casino winnings, until templeEffectUntil. */
+  templeEffect: text("temple_effect"),
+  templeEffectUntil: timestamp("temple_effect_until", { withTimezone: true }),
 });
 
 export const insertPlayerSchema = createInsertSchema(playersTable).omit({
