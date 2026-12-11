@@ -1,8 +1,11 @@
 import { cn } from "@/lib/utils";
+import catCredits from "@/lib/cat-credits.json";
 
 const BACKGROUNDS = ["#14293A", "#332044", "#173B35", "#483020", "#26315B", "#4B2634", "#234A54", "#3D3D26"];
-const CAT_FURS = ["#F3C87A", "#34323A", "#E7E3D8", "#B96C43", "#8995A8", "#E69DAF", "#D9B9E8", "#8E6D55", "#F0A950", "#566D5C"];
-const CAT_MARKINGS = ["#F3A950", "#24242B", "#FFF7E6", "#75472E", "#C5D2E2", "#C66A88", "#A47BB8", "#604331", "#FFD66D", "#263D32"];
+const ASSETS = import.meta.env.BASE_URL;
+const CAT_CREDITS: Record<string, { author: string; license: string }> = Object.fromEntries(
+  catCredits.map((c) => [c.slug, { author: c.author, license: c.license }]),
+);
 const GACHI_COLORS = ["#F4C95D", "#53C5C0", "#B67DF2", "#F0738C", "#75A9F8", "#F39A4C", "#71CF88", "#D7D9E1"];
 const GLYPHS = [
   "☯", "☥", "𓂀", "ᚠ", "ᚢ", "ᚦ", "ᚨ", "ᚱ", "ᚲ", "ᚷ",
@@ -29,37 +32,20 @@ export function AvatarArtwork({ slug, className }: { slug: string; className?: s
   const background = BACKGROUNDS[number % BACKGROUNDS.length];
 
   if (country) {
+    // Real flag images (flag-icons, MIT): emoji flags show up as two letters on Windows.
     return (
-      <svg viewBox="0 0 64 64" className={cn("block h-full w-full", className)} role="img" aria-label={`Flag ${country.toUpperCase()}`}>
-        <circle cx="32" cy="32" r="31" fill={background} />
-        <text x="32" y="43" textAnchor="middle" fontSize="37" fontFamily="'Apple Color Emoji','Segoe UI Emoji',sans-serif">
-          {flagEmoji(country)}
-        </text>
-      </svg>
+      <img src={`${ASSETS}flags/${country.toLowerCase()}.svg`} alt={`Flag ${country.toUpperCase()}`} loading="lazy" draggable={false}
+        className={cn("block h-full w-full rounded-full object-cover", className)} />
     );
   }
 
   if (slug.startsWith("avatar_cat_")) {
-    const fur = CAT_FURS[number % CAT_FURS.length];
-    const marking = CAT_MARKINGS[number % CAT_MARKINGS.length];
-    const eye = number % 3 === 0 ? "#70E0B4" : number % 3 === 1 ? "#85C7FF" : "#F1C95E";
-    const accessory = number % 5;
+    // Photos from Wikimedia Commons under free licenses; authors in /cats/credits.html.
+    const credit = CAT_CREDITS[slug];
     return (
-      <svg viewBox="0 0 64 64" className={cn("block h-full w-full", className)} role="img" aria-label={`Original cat avatar ${number + 1}`}>
-        <circle cx="32" cy="32" r="31" fill={background} />
-        <path d="M13 27 12 11l16 10M51 27l1-16-16 10" fill={fur} stroke="#171923" strokeWidth="2.5" strokeLinejoin="round" />
-        <path d="m17 23-1-7 8 6m24 1 1-7-8 6" fill={marking} opacity=".8" />
-        <ellipse cx="32" cy="37" rx="22" ry="20" fill={fur} stroke="#171923" strokeWidth="2.5" />
-        {number % 2 === 0 && <path d="M14 33q18-13 36 0" fill="none" stroke={marking} strokeWidth="4" opacity=".8" />}
-        {number % 3 === 1 && <path d="M20 49q12-11 24 0" fill="none" stroke={marking} strokeWidth="4" opacity=".8" />}
-        <ellipse cx="24" cy="36" rx="3" ry="4" fill={eye} />
-        <ellipse cx="40" cy="36" rx="3" ry="4" fill={eye} />
-        <path d="m29 43 3 2 3-2-3-3z" fill="#E9869B" />
-        <path d="M32 45q-4 5-8 1m8-1q4 5 8 1M13 43l11 2m-11 3 10 1m31-6-11 2m11 2-10 1" fill="none" stroke="#25252C" strokeWidth="1.5" strokeLinecap="round" />
-        {accessory === 0 && <path d="m22 21 10-7 10 7-10 6z" fill="#F5C518" stroke="#171923" strokeWidth="1.5" />}
-        {accessory === 1 && <path d="M24 20q8 7 16 0" fill="none" stroke="#F27594" strokeWidth="4" strokeLinecap="round" />}
-        {accessory === 2 && <path d="M17 49q15 8 30 0" fill="none" stroke="#63D2C1" strokeWidth="4" strokeLinecap="round" />}
-      </svg>
+      <img src={`${ASSETS}cats/cat_${String(number + 1).padStart(2, "0")}.jpg`} alt={`Cat ${number + 1}`} loading="lazy" draggable={false}
+        title={credit ? `Фото: ${credit.author} · ${credit.license} · Wikimedia Commons` : undefined}
+        className={cn("block h-full w-full rounded-full object-cover", className)} />
     );
   }
 

@@ -24,6 +24,9 @@ const SCHEMA = [
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS temple_effect text`,
   `ALTER TABLE players ADD COLUMN IF NOT EXISTS temple_effect_until timestamptz`,
   // Levels follow XP (they used to stay at 1): 2 at 200 XP, 3 at 600, 4 at 1200, 5 at 2000, 6 at 3000.
+  // Avatar roulette: drawn cats became photos and emoji flags became real flags.
+  `UPDATE store_items SET description = 'Фотография котика с Wikimedia Commons (свободная лицензия).' WHERE slug LIKE 'avatar_cat_%' AND description <> 'Фотография котика с Wikimedia Commons (свободная лицензия).'`,
+  `UPDATE store_items SET description = 'Настоящий флаг страны.' WHERE slug LIKE 'avatar_flag_%' AND description <> 'Настоящий флаг страны.'`,
   `UPDATE players SET level = GREATEST(level, FLOOR((1 + SQRT(1 + xp / 25.0)) / 2)::int) WHERE level < FLOOR((1 + SQRT(1 + xp / 25.0)) / 2)::int`,
   `CREATE TABLE IF NOT EXISTS tournament_wins (id serial PRIMARY KEY, player_id integer NOT NULL REFERENCES players(id) ON DELETE CASCADE, username text NOT NULL, week text NOT NULL, room_id integer NOT NULL, prize integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE UNIQUE INDEX IF NOT EXISTS tournament_wins_player_week_uq ON tournament_wins (player_id, week)`,

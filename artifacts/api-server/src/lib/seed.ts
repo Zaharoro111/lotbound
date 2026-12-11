@@ -595,7 +595,7 @@ function buildAvatarRouletteItems() {
       return makeItem(
         `avatar_cat_${number}`,
         `Котик ${number}`,
-        "Оригинальный рисованный кот с уникальной расцветкой и аксессуарами.",
+        "Фотография котика с Wikimedia Commons (свободная лицензия).",
         "КОТИК",
       );
     }),
@@ -611,7 +611,7 @@ function buildAvatarRouletteItems() {
     ...countries.map((code) => makeItem(
       `avatar_flag_${code.toLowerCase()}`,
       `Флаг ${code}`,
-      "Флаг страны в виде оригинальной пиктограммы.",
+      "Настоящий флаг страны.",
       "ФЛАГ",
     )),
     ...Array.from({ length: 50 }, (_, index) => {

@@ -27,9 +27,9 @@ import { removePlayerFromRoom, renamePlayerInRooms } from "./rooms";
  */
 const router: IRouter = Router();
 
-type Staff = PlayerRow & { role: "admin" | "moderator" };
+export type Staff = PlayerRow & { role: "admin" | "moderator" };
 
-async function requireStaff(req: Request, res: Response, adminOnly = false): Promise<Staff | null> {
+export async function requireStaff(req: Request, res: Response, adminOnly = false): Promise<Staff | null> {
   const actor = await getActivePlayer(req, res);
   const allowed = adminOnly ? actor.role === "admin" : actor.role === "admin" || actor.role === "moderator";
   if (!allowed) {
@@ -39,17 +39,17 @@ async function requireStaff(req: Request, res: Response, adminOnly = false): Pro
   return actor as Staff;
 }
 
-function readReason(body: unknown): string | null {
+export function readReason(body: unknown): string | null {
   const reason = typeof (body as { reason?: unknown })?.reason === "string" ? (body as { reason: string }).reason.trim() : "";
   return reason.length >= 2 && reason.length <= 300 ? reason : null;
 }
 
-function playerIdParam(req: Request): number | null {
+export function playerIdParam(req: Request): number | null {
   const id = Number(req.params["playerId"]);
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-async function audit(actor: Staff, action: string, targetType: string, targetId: string, details: string) {
+export async function audit(actor: Staff, action: string, targetType: string, targetId: string, details: string) {
   await db.insert(moderationLogsTable).values({
     actorUsername: actor.username,
     actorRole: actor.role,
@@ -60,7 +60,7 @@ async function audit(actor: Staff, action: string, targetType: string, targetId:
   });
 }
 
-const playerLabel = (p: Pick<PlayerRow, "id" | "username">) => `${p.username} (#${p.id})`;
+export const playerLabel = (p: Pick<PlayerRow, "id" | "username">) => `${p.username} (#${p.id})`;
 
 /** Unfinished rooms the player sits in (as a real player, not a bot). */
 async function activeRoomsOf(playerId: number) {

@@ -25,6 +25,7 @@ import {
   adminFetch, adminKeys, type DirectoryFilter, type DirectoryPlayer, type DirectorySort, type PlayerDetails,
 } from "@/lib/admin-api";
 import { Avatar, errMsg } from "@/components/shell";
+import { PlayerInventory } from "@/components/admin/player-inventory";
 import { cn } from "@/lib/utils";
 
 const FILTERS: DirectoryFilter[] = ["all", "online", "inactive", "banned", "muted", "vip", "staff"];
@@ -154,7 +155,7 @@ function PlayerManager({ playerId, isAdmin, onClose }: { playerId: number; isAdm
   const p = details.data;
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[92dvh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display flex items-center gap-2">
             {p ? <><Avatar name={p.username} size={30} vip={p.isVip} />{p.username}<span className="text-xs font-mono text-muted-foreground">#{p.id}</span></> : "…"}
@@ -165,10 +166,12 @@ function PlayerManager({ playerId, isAdmin, onClose }: { playerId: number; isAdm
             <TabsList className="bg-card border border-border">
               <TabsTrigger value="profile" data-testid="tab-player-profile">{at("tab_profile")}</TabsTrigger>
               <TabsTrigger value="moderation" data-testid="tab-player-moderation">{at("tab_moderation")}</TabsTrigger>
+              <TabsTrigger value="inventory" data-testid="tab-player-inventory">{at("tab_inventory")}</TabsTrigger>
               <TabsTrigger value="actions" data-testid="tab-player-actions">{at("tab_actions")}</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4"><ProfileTab p={p} /></TabsContent>
             <TabsContent value="moderation" className="mt-4"><ModerationForm player={p} isAdmin={isAdmin} onDone={() => void details.refetch()} /></TabsContent>
+            <TabsContent value="inventory" className="mt-4"><PlayerInventory playerId={p.id} isAdmin={isAdmin} /></TabsContent>
             <TabsContent value="actions" className="mt-4"><ActionsTab p={p} isAdmin={isAdmin} onDeleted={onClose} onChanged={() => void details.refetch()} /></TabsContent>
           </Tabs>
         )}

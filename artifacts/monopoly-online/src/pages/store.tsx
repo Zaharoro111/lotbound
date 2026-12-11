@@ -282,6 +282,7 @@ export default function Store() {
             <div className="flex items-center gap-2 text-primary"><UserRound className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-[0.2em]">{t("avatar_roulette_title")}</span></div>
             <h2 className="mt-2 font-display text-2xl">{t("avatar_roulette_subtitle")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t("avatar_roulette_description")}</p>
+            <a href={`${import.meta.env.BASE_URL}cats/credits.html`} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-primary/80 underline-offset-2 hover:underline">{t("avatar_photo_credits")}</a>
             <div className="mt-4 inline-flex rounded-full border border-border bg-background/50 px-3 py-1.5 text-xs font-semibold">
               {t("roulette_equal_odds")}
             </div>
@@ -338,7 +339,7 @@ export default function Store() {
                 return (
                   <div key={`${avatarRouletteReel.runId}-${index}`}
                     className={cn("grid h-28 w-[104px] shrink-0 place-items-center rounded-lg border bg-card/95 p-2 text-center shadow-md", winner ? "border-primary/80" : "border-border")}>
-                    <div className="h-10 w-10"><AvatarArtwork slug={item.slug} /></div>
+                    <div className="h-14 w-14"><AvatarArtwork slug={item.slug} /></div>
                     <span className="line-clamp-2 text-[10px] font-semibold leading-tight">{itemLabel(item)}</span>
                     <span className="text-[9px] uppercase tracking-wider text-muted-foreground">{t(`rarity_${item.rarity}` as TKey)}</span>
                   </div>
