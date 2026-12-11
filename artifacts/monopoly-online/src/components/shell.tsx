@@ -1,4 +1,4 @@
-import { Suspense, lazy, type ReactNode } from "react";
+import { Suspense, lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Church, Languages, AlertTriangle, RotateCcw } from "lucide-react";
 import { useGetCurrentPlayer } from "@workspace/api-client-react";
@@ -36,6 +36,51 @@ export function Logo() {
   );
 }
 
+/** 10 000 000 → "10M" for the narrow header; the exact amount is in the tooltip. */
+function compactNumber(n: number): string {
+  return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+}
+
+/**
+ * Switches the top menu to icons when its labels would not fit next to the logo and the
+ * coins, language and profile controls. Measured, not guessed from the window width, so it
+ * also holds with more items (admins), longer translations or browser zoom.
+ */
+function useCompactNav(items: number, lang: string) {
+  const navRef = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  const fullWidth = useRef(0);
+
+  useLayoutEffect(() => {
+    // Items or language changed: measure the labelled menu again.
+    fullWidth.current = 0;
+    setCompact(false);
+  }, [items, lang]);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const check = () => {
+      const available = nav.clientWidth;
+      if (!available) return;
+      if (!compact) {
+        fullWidth.current = nav.scrollWidth;
+        if (nav.scrollWidth > available + 1) setCompact(true);
+      } else if (fullWidth.current && fullWidth.current <= available) {
+        setCompact(false);
+      }
+    };
+    check();
+    // Web fonts change label widths after the first paint.
+    void document.fonts?.ready.then(check);
+    const observer = new ResizeObserver(check);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [compact, items, lang]);
+
+  return { navRef, compact };
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const [loc] = useLocation();
@@ -52,28 +97,30 @@ export function Shell({ children }: { children: ReactNode }) {
     ...(me && me.role !== "player" ? [{ href: "/admin", label: t("nav_admin"), icon: ShieldCheck }] : []),
   ];
   const active = (h: string) => (h === "/" ? loc === "/" || loc.startsWith("/game") : loc.startsWith(h));
+  const { navRef, compact } = useCompactNav(nav.length, lang);
 
   return (
     <div className="min-h-[100dvh] flex flex-col">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto max-w-[1500px] px-3 sm:px-6 h-16 flex items-center gap-4">
+        <div className="mx-auto max-w-[1840px] px-3 sm:px-6 h-16 flex items-center gap-4">
           <Logo />
-          <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 ms-2 xl:ms-4 min-w-0">
+          <nav ref={navRef} className={cn("hidden lg:flex flex-1 min-w-0 items-center", compact ? "gap-0.5 ms-1" : "gap-1 ms-3")}>
             {nav.map((n) => (
               <Link key={n.href} href={n.href} data-testid={`link-nav-${n.href.slice(1) || "lobby"}`} title={n.label} aria-label={n.label}
-                className={cn("relative px-2.5 xl:px-3.5 py-2 rounded-md text-sm font-semibold flex items-center gap-2 transition-colors",
+                className={cn("relative shrink-0 py-2 rounded-md text-sm font-semibold flex items-center gap-2 whitespace-nowrap transition-colors",
+                  compact ? "px-2.5" : "px-3",
                   active(n.href) ? "text-foreground bg-muted" : "text-muted-foreground hover:text-foreground")}>
                 <n.icon className={cn("h-4 w-4", active(n.href) && "text-primary")} />
-                {/* Labels only where they fit; narrower windows show the icons (names on hover). */}
-                <span className="hidden xl:inline">{n.label}</span>
+                {/* Labels show only when the whole menu fits; otherwise icons, with the name on hover. */}
+                <span className={cn(compact && "sr-only")}>{n.label}</span>
                 {active(n.href) && <span className="absolute inset-x-3 -bottom-[13px] h-[2px] bg-primary rounded-full" />}
               </Link>
             ))}
           </nav>
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto shrink-0 flex items-center gap-2">
             {me && (
-              <div className="hidden sm:flex items-center gap-1 rounded-full border border-border bg-card/70 ps-1 pe-3 py-1 text-sm tabular">
-                <span className="flex items-center gap-1.5 px-2"><Coins className="h-4 w-4 text-primary" /><span data-testid="text-coins">{me.coins.toLocaleString()}</span></span>
+              <div className="hidden sm:flex items-center gap-1 rounded-full border border-border bg-card/70 ps-1 pe-3 py-1 text-sm tabular" title={`${me.coins.toLocaleString()} · ${me.gems.toLocaleString()}`}>
+                <span className="flex items-center gap-1.5 px-2"><Coins className="h-4 w-4 text-primary" /><span data-testid="text-coins" className="hidden 2xl:inline">{me.coins.toLocaleString()}</span><span className="2xl:hidden">{compactNumber(me.coins)}</span></span>
                 <span className="h-4 w-px bg-border" />
                 <span className="flex items-center gap-1.5 px-2"><Gem className="h-4 w-4 text-secondary" /><span data-testid="text-gems">{me.gems.toLocaleString()}</span></span>
               </div>
@@ -108,8 +155,8 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       {!isGame && <AnnouncementBanner />}
-      <main className={cn("flex-1", isGame ? "pb-3" : "pb-20 md:pb-0")}>{children}</main>
-      {!isGame && <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur grid" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
+      <main className={cn("flex-1", isGame ? "pb-3" : "pb-20 lg:pb-0")}>{children}</main>
+      {!isGame && <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur grid" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
         {nav.map((n) => (
           <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold", active(n.href) ? "text-primary" : "text-muted-foreground")}>
             <n.icon className="h-5 w-5" />{n.label}

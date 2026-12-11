@@ -19,7 +19,7 @@ export function TempleBadge() {
         blessed ? "border-primary/50 bg-primary/10 text-primary" : "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-300")}>
       {blessed ? <Sparkles className="h-4 w-4" /> : <Skull className="h-4 w-4" />}
       <span>{blessed ? "+15%" : "−15%"}</span>
-      <span className="hidden sm:inline font-semibold opacity-80">{left}</span>
+      <span className="hidden 2xl:inline font-semibold opacity-80">{left}</span>
     </Link>
   );
 }

@@ -298,7 +298,7 @@ export function HelpCenter() {
       <DialogTrigger asChild>
         <button type="button" data-testid="button-help-center" aria-label={copy.trigger}
           className="h-9 px-2.5 rounded-md border border-border bg-card/70 flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <BookOpen className="h-4 w-4 text-primary" /><span className="hidden sm:inline">{copy.trigger}</span>
+          <BookOpen className="h-4 w-4 text-primary" /><span className="hidden 2xl:inline">{copy.trigger}</span>
         </button>
       </DialogTrigger>
       <DialogContent dir={rtl ? "rtl" : "ltr"} className="flex h-[min(88dvh,820px)] max-h-[88dvh] w-[calc(100%-1rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-xl border-border bg-[#0b1321] p-0 shadow-2xl sm:w-[calc(100%-2rem)]">
