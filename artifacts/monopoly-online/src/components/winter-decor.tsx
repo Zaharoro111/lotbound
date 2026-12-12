@@ -3,7 +3,7 @@ import { Music, Music2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n-context";
 import type { Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { isWinterMusicRunning, setWinterPref, startWinterMusic, stopWinterMusic, useWinterPrefs } from "@/lib/winter";
+import { WINTER_MUSIC_EVENT, isWinterMusicRunning, setWinterPref, startWinterMusic, stopWinterMusic, useWinterPrefs } from "@/lib/winter";
 
 /** Light snowfall on a canvas behind the page content; it never catches clicks. */
 function Snowfall() {
@@ -78,12 +78,12 @@ function Garland() {
 }
 
 const TX: Record<Lang, { on: string; off: string; song: string }> = {
-  uk: { on: "Увімкнути музику", off: "Вимкнути музику", song: "Jingle Bells" },
-  ru: { on: "Включить музыку", off: "Выключить музыку", song: "Jingle Bells" },
-  en: { on: "Turn music on", off: "Turn music off", song: "Jingle Bells" },
-  he: { on: "הפעל מוזיקה", off: "כבה מוזיקה", song: "Jingle Bells" },
-  ka: { on: "მუსიკის ჩართვა", off: "მუსიკის გამორთვა", song: "Jingle Bells" },
-  "es-MX": { on: "Activar música", off: "Apagar música", song: "Jingle Bells" },
+  uk: { on: "Увімкнути музику", off: "Вимкнути музику", song: "Jingle Bells — Kevin MacLeod" },
+  ru: { on: "Включить музыку", off: "Выключить музыку", song: "Jingle Bells — Kevin MacLeod" },
+  en: { on: "Turn music on", off: "Turn music off", song: "Jingle Bells — Kevin MacLeod" },
+  he: { on: "הפעל מוזיקה", off: "כבה מוזיקה", song: "Jingle Bells — Kevin MacLeod" },
+  ka: { on: "მუსიკის ჩართვა", off: "მუსიკის გამორთვა", song: "Jingle Bells — Kevin MacLeod" },
+  "es-MX": { on: "Activar música", off: "Apagar música", song: "Jingle Bells — Kevin MacLeod" },
 };
 
 /**
@@ -98,12 +98,15 @@ export function MusicToggle() {
 
   useEffect(() => {
     if (!music) { stopWinterMusic(); setRunning(false); return; }
-    const tryStart = () => { startWinterMusic(); setRunning(isWinterMusicRunning()); };
-    tryStart();
-    const onFirst = () => { tryStart(); window.setTimeout(() => setRunning(isWinterMusicRunning()), 300); };
+    const update = () => setRunning(isWinterMusicRunning());
+    window.addEventListener(WINTER_MUSIC_EVENT, update);
+    startWinterMusic();
+    // Browsers allow sound only after the visitor interacts with the page.
+    const onFirst = () => startWinterMusic();
     window.addEventListener("pointerdown", onFirst);
     window.addEventListener("keydown", onFirst);
     return () => {
+      window.removeEventListener(WINTER_MUSIC_EVENT, update);
       window.removeEventListener("pointerdown", onFirst);
       window.removeEventListener("keydown", onFirst);
       stopWinterMusic();

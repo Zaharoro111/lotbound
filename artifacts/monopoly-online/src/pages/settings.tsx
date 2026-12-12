@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Crown, KeyRound, Languages, Music, Repeat, Snowflake, Sparkles, User, Wand2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { setWinterPref, useWinterPrefs } from "@/lib/winter";
+import { WINTER_TRACK_CREDIT, setWinterPref, useWinterPrefs } from "@/lib/winter";
 import {
   useGetCurrentPlayer, useUpdateCurrentPlayer, useCreateGuestSession, useListStoreItems, useGetLeaderboard,
   getGetCurrentPlayerQueryKey, getListStoreItemsQueryKey, getGetLeaderboardQueryKey, type PlayerProfileUpdate,
@@ -188,12 +188,12 @@ function Section({ icon: Icon, title, children }: { icon: typeof User; title: st
 }
 
 const WINTER_TX: Record<Lang, { title: string; sub: string; snow: string; garland: string; music: string; musicSub: string }> = {
-  uk: { title: "Новорічний настрій", sub: "Прикраси в лобі й музика на сайті. Вибір зберігається в цьому браузері.", snow: "Снігопад", garland: "Гірлянда по краях", music: "Музика на повторі", musicSub: "«Jingle Bells» — дзвіночки й бубонці; грає на всіх сторінках і за столом після першого кліку" },
-  ru: { title: "Новогоднее настроение", sub: "Украшения в лобби и музыка на сайте. Выбор сохраняется в этом браузере.", snow: "Снегопад", garland: "Гирлянда по краям", music: "Музыка на повторе", musicSub: "«Jingle Bells» — колокольчики и бубенцы; играет на всех страницах и за столом после первого клика" },
-  en: { title: "New Year mood", sub: "Lobby decorations and site music. Your choice is saved in this browser.", snow: "Snowfall", garland: "Garland along the edges", music: "Music on repeat", musicSub: "“Jingle Bells” on bells and sleigh bells; plays on every page and at the table after your first click" },
-  he: { title: "אווירת שנה חדשה", sub: "קישוטים בלובי. הבחירה נשמרת בדפדפן הזה.", snow: "שלג יורד", garland: "שרשרת אורות בשוליים", music: "מוזיקה בלופ", musicSub: "“Jingle Bells” בפעמונים; מתנגן בכל הדפים ובשולחן אחרי הלחיצה הראשונה" },
-  ka: { title: "საახალწლო განწყობა", sub: "ლობის მორთულობა. არჩევანი ინახება ამ ბრაუზერში.", snow: "თოვლი", garland: "გირლანდა კიდეებზე", music: "მუსიკა განმეორებით", musicSub: "„Jingle Bells“ ზარებით; ჟღერს ყველა გვერდზე და მაგიდასთან პირველი დაწკაპუნების შემდეგ" },
-  "es-MX": { title: "Ambiente de Año Nuevo", sub: "Adornos del lobby. Tu elección se guarda en este navegador.", snow: "Nevada", garland: "Guirnalda en los bordes", music: "Música en repetición", musicSub: "“Jingle Bells” con campanas y cascabeles; suena en todas las páginas y en la mesa tras tu primer clic" },
+  uk: { title: "Новорічний настрій", sub: "Прикраси в лобі й музика на сайті. Вибір зберігається в цьому браузері.", snow: "Снігопад", garland: "Гірлянда по краях", music: "Музика на повторі", musicSub: "«Jingle Bells» у бадьорому аранжуванні; грає на всіх сторінках і за столом після першого кліку" },
+  ru: { title: "Новогоднее настроение", sub: "Украшения в лобби и музыка на сайте. Выбор сохраняется в этом браузере.", snow: "Снегопад", garland: "Гирлянда по краям", music: "Музыка на повторе", musicSub: "«Jingle Bells» в бодрой аранжировке; играет на всех страницах и за столом после первого клика" },
+  en: { title: "New Year mood", sub: "Lobby decorations and site music. Your choice is saved in this browser.", snow: "Snowfall", garland: "Garland along the edges", music: "Music on repeat", musicSub: "An upbeat “Jingle Bells”; plays on every page and at the table after your first click" },
+  he: { title: "אווירת שנה חדשה", sub: "קישוטים בלובי. הבחירה נשמרת בדפדפן הזה.", snow: "שלג יורד", garland: "שרשרת אורות בשוליים", music: "מוזיקה בלופ", musicSub: "“Jingle Bells” בעיבוד קצבי; מתנגן בכל הדפים ובשולחן אחרי הלחיצה הראשונה" },
+  ka: { title: "საახალწლო განწყობა", sub: "ლობის მორთულობა. არჩევანი ინახება ამ ბრაუზერში.", snow: "თოვლი", garland: "გირლანდა კიდეებზე", music: "მუსიკა განმეორებით", musicSub: "„Jingle Bells“ ენერგიულ არანჟირებაში; ჟღერს ყველა გვერდზე და მაგიდასთან პირველი დაწკაპუნების შემდეგ" },
+  "es-MX": { title: "Ambiente de Año Nuevo", sub: "Adornos del lobby. Tu elección se guarda en este navegador.", snow: "Nevada", garland: "Guirnalda en los bordes", music: "Música en repetición", musicSub: "Un “Jingle Bells” animado; suena en todas las páginas y en la mesa tras tu primer clic" },
 };
 
 /** Snow, garland and music switches for the lobby's New Year decorations. */
@@ -221,6 +221,10 @@ function WinterSettings() {
           </label>
         ))}
       </div>
+      <p className="mt-2 text-[11px] text-muted-foreground" data-testid="text-music-credit">
+        &ldquo;{WINTER_TRACK_CREDIT.title}&rdquo; — <a className="underline hover:text-foreground" href={WINTER_TRACK_CREDIT.authorUrl} target="_blank" rel="noopener noreferrer">{WINTER_TRACK_CREDIT.author}</a>,{" "}
+        <a className="underline hover:text-foreground" href={WINTER_TRACK_CREDIT.licenseUrl} target="_blank" rel="noopener noreferrer">{WINTER_TRACK_CREDIT.license}</a>
+      </p>
     </Section>
   );
 }
