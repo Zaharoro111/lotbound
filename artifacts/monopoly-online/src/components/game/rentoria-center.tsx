@@ -31,7 +31,11 @@ export function RentoriaCenter({
   const a = useActions(roomId);
   const [chatText, setChatText] = useState("");
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
-  const feedEndRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const mobileFeedRef = useRef<HTMLDivElement>(null);
+  // Follow the newest line unless the player has scrolled up to read history.
+  const stickToBottom = useRef(true);
+  const mobileStick = useRef(true);
 
   const canMod = !!me && me.role !== "player";
   const winner = g.players.find((p) => p.id === g.winnerGamePlayerId);
@@ -60,9 +64,24 @@ export function RentoriaCenter({
     })),
   ].sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime());
 
+  // The server keeps only the last 50 events, so the list length stops changing in a long
+  // game; follow the id of the newest line instead.
+  const lastFeedId = feedItems[feedItems.length - 1]?.id;
   useEffect(() => {
-    feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [feedItems.length]);
+    for (const [el, stick] of [[feedRef.current, stickToBottom], [mobileFeedRef.current, mobileStick]] as const) {
+      if (el && stick.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+  }, [lastFeedId]);
+  useEffect(() => {
+    if (!mobileChatOpen) return;
+    mobileStick.current = true;
+    const id = window.setTimeout(() => mobileFeedRef.current?.scrollTo({ top: mobileFeedRef.current.scrollHeight }), 50);
+    return () => window.clearTimeout(id);
+  }, [mobileChatOpen]);
+  const trackScroll = (stick: { current: boolean }) => (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
 
   // Each player's nickname in the feed takes their board colour (longest names first,
   // so "Віра" never cuts into "Майстриня Віра").
@@ -79,10 +98,12 @@ export function RentoriaCenter({
   const sendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatText.trim()) return;
+    stickToBottom.current = true;
+    mobileStick.current = true;
     a.chat.mutate({ roomId, data: { text: chatText.trim() } }, { onSuccess: () => setChatText("") });
   };
 
-  const renderFeed = (showEndMarker: boolean) => (
+  const renderFeed = () => (
     <>
       <div className="px-2.5 py-1.5 rounded bg-[#4C1D24]/80 border border-[#7F1D1D]/60 text-[#FCA5A5] text-[12px]">
         <span className="font-bold text-[#F87171]">[Система]:</span> Економіка Lotbound активна — старт 2 000 000$, дубль дає додатковий хід, кредити в банку.
@@ -133,7 +154,6 @@ export function RentoriaCenter({
           </div>
         );
       })}
-      {showEndMarker && <div ref={feedEndRef} />}
     </>
   );
 
@@ -185,8 +205,8 @@ export function RentoriaCenter({
         )}
 
         {/* Scrollable feed */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2 text-[13px] sm:text-sm">
-          {renderFeed(true)}
+        <div ref={feedRef} onScroll={trackScroll(stickToBottom)} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2 text-[13px] sm:text-sm" data-testid="game-feed">
+          {renderFeed()}
         </div>
 
         {/* Bottom Chat Input (Rentoria style!) */}
@@ -318,8 +338,8 @@ export function RentoriaCenter({
           <DialogHeader className="pe-8 text-start">
             <DialogTitle className="font-display text-[#F5C518]">{t("tab_chat")} · {g.room.name}</DialogTitle>
           </DialogHeader>
-          <div className="min-h-0 overflow-y-auto rounded-md border border-[#28384B] bg-[#1A2634] p-3 space-y-2 text-sm">
-            {renderFeed(false)}
+          <div ref={mobileFeedRef} onScroll={trackScroll(mobileStick)} className="min-h-0 overflow-y-auto overscroll-contain rounded-md border border-[#28384B] bg-[#1A2634] p-3 space-y-2 text-sm">
+            {renderFeed()}
           </div>
           {chatComposer(true)}
         </DialogContent>
