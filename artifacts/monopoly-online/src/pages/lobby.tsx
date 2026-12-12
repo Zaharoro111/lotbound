@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WinterDecor } from "@/components/winter-decor";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Coins, Crown, Lock, Plus, Swords, Timer, Users, Zap, Landmark, Activity, Dices, Trash2 } from "lucide-react";
@@ -97,6 +98,7 @@ export default function Lobby() {
 
   return (
     <div className="mx-auto max-w-[1500px] px-3 sm:px-6 py-8 md:py-12">
+      <WinterDecor />
       {/* hero */}
       <section className="relative overflow-hidden rounded-2xl border border-border felt p-6 md:p-12 rise">
         <div className="absolute -end-24 -top-24 h-[420px] w-[420px] rounded-full border border-primary/15" />

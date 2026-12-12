@@ -460,3 +460,11 @@ h1,h2,h3,.font-display { font-family: var(--app-font-display); letter-spacing: .
 .sticker-sway .sticker-body { transform-origin: 64px 120px; animation: sticker-sway 1.6s ease-in-out 2; }
 .sticker-bounce:hover .sticker-body, .sticker-shake:hover .sticker-body, .sticker-sway:hover .sticker-body { animation-iteration-count: infinite; }
 @media (prefers-reduced-motion: reduce) { .sticker-body { animation: none !important; } }
+
+/* New Year lobby: twinkling garland bulbs and a bouncing music note. */
+@keyframes winter-twinkle { 0%, 100% { opacity: 1; box-shadow: 0 0 6px 2px currentColor; } 50% { opacity: .45; box-shadow: 0 0 2px 0 currentColor; } }
+.winter-bulb { animation: winter-twinkle 2.4s ease-in-out infinite; border-radius: 45% 45% 50% 50%; }
+.winter-bulb::before { content: ""; position: absolute; left: 50%; top: -3px; width: 4px; height: 3px; margin-left: -2px; background: #3B4A3F; border-radius: 1px; }
+@keyframes winter-note { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-8deg); } }
+.winter-note { animation: winter-note 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .winter-bulb, .winter-note { animation: none; } }

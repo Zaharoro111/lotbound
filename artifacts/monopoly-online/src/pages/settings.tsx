@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Crown, KeyRound, Languages, Repeat, User, Wand2 } from "lucide-react";
+import { Check, Crown, KeyRound, Languages, Music, Repeat, Snowflake, Sparkles, User, Wand2 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { setWinterPref, useWinterPrefs } from "@/lib/winter";
 import {
   useGetCurrentPlayer, useUpdateCurrentPlayer, useCreateGuestSession, useListStoreItems, useGetLeaderboard,
   getGetCurrentPlayerQueryKey, getListStoreItemsQueryKey, getGetLeaderboardQueryKey, type PlayerProfileUpdate,
@@ -10,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n-context";
-import { LANGS, type TKey } from "@/lib/i18n";
+import { LANGS, type Lang, type TKey } from "@/lib/i18n";
 import { Avatar, PageHeader, errMsg, nicknameEffectClass } from "@/components/shell";
 import { AvatarArtwork } from "@/components/avatar-artwork";
 import { useAvatarLabel } from "@/lib/leaders";
@@ -151,6 +153,8 @@ export default function Settings() {
             </div>
           </Section>
 
+          <WinterSettings />
+
           <Section icon={Repeat} title={t("session")}>
             <p className="text-sm text-muted-foreground mb-3">{t("session_sub")}</p>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (sw.trim().length >= 2) createGuest.mutate({ data: { username: sw.trim() } }); }}>
@@ -180,5 +184,43 @@ function Section({ icon: Icon, title, children }: { icon: typeof User; title: st
       <h2 className="text-base flex items-center gap-2 mb-4"><Icon className="h-4 w-4 text-primary" />{title}</h2>
       {children}
     </section>
+  );
+}
+
+const WINTER_TX: Record<Lang, { title: string; sub: string; snow: string; garland: string; music: string; musicSub: string }> = {
+  uk: { title: "Новорічний настрій", sub: "Прикраси в лобі. Вибір зберігається в цьому браузері.", snow: "Снігопад", garland: "Гірлянда по краях", music: "Музика на повторі", musicSub: "«Jingle Bells» — дзвіночки й бубонці; грає в лобі після першого кліку" },
+  ru: { title: "Новогоднее настроение", sub: "Украшения в лобби. Выбор сохраняется в этом браузере.", snow: "Снегопад", garland: "Гирлянда по краям", music: "Музыка на повторе", musicSub: "«Jingle Bells» — колокольчики и бубенцы; играет в лобби после первого клика" },
+  en: { title: "New Year mood", sub: "Lobby decorations. Your choice is saved in this browser.", snow: "Snowfall", garland: "Garland along the edges", music: "Music on repeat", musicSub: "“Jingle Bells” on bells and sleigh bells; plays in the lobby after your first click" },
+  he: { title: "אווירת שנה חדשה", sub: "קישוטים בלובי. הבחירה נשמרת בדפדפן הזה.", snow: "שלג יורד", garland: "שרשרת אורות בשוליים", music: "מוזיקה בלופ", musicSub: "“Jingle Bells” בפעמונים; מתנגן בלובי אחרי הלחיצה הראשונה" },
+  ka: { title: "საახალწლო განწყობა", sub: "ლობის მორთულობა. არჩევანი ინახება ამ ბრაუზერში.", snow: "თოვლი", garland: "გირლანდა კიდეებზე", music: "მუსიკა განმეორებით", musicSub: "„Jingle Bells“ ზარებით; ლობიში ჟღერს პირველი დაწკაპუნების შემდეგ" },
+  "es-MX": { title: "Ambiente de Año Nuevo", sub: "Adornos del lobby. Tu elección se guarda en este navegador.", snow: "Nevada", garland: "Guirnalda en los bordes", music: "Música en repetición", musicSub: "“Jingle Bells” con campanas y cascabeles; suena en el lobby tras tu primer clic" },
+};
+
+/** Snow, garland and music switches for the lobby's New Year decorations. */
+function WinterSettings() {
+  const { lang } = useI18n();
+  const tx = WINTER_TX[lang] ?? WINTER_TX.en;
+  const prefs = useWinterPrefs();
+  const rows: { key: keyof typeof prefs; label: string; sub?: string; icon: typeof Snowflake }[] = [
+    { key: "snow", label: tx.snow, icon: Snowflake },
+    { key: "garland", label: tx.garland, icon: Sparkles },
+    { key: "music", label: tx.music, sub: tx.musicSub, icon: Music },
+  ];
+  return (
+    <Section icon={Snowflake} title={tx.title}>
+      <p className="text-sm text-muted-foreground mb-3">{tx.sub}</p>
+      <div className="divide-y divide-border rounded-lg border border-border">
+        {rows.map((r) => (
+          <label key={r.key} className="flex items-center gap-3 px-3 py-3 cursor-pointer">
+            <r.icon className="h-4 w-4 text-primary shrink-0" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold">{r.label}</span>
+              {r.sub && <span className="block text-xs text-muted-foreground">{r.sub}</span>}
+            </span>
+            <Switch checked={prefs[r.key]} onCheckedChange={(v) => setWinterPref(r.key, v)} data-testid={`switch-winter-${r.key}`} />
+          </label>
+        ))}
+      </div>
+    </Section>
   );
 }
