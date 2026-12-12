@@ -9,7 +9,7 @@ import {
   ListMyOrdersResponse,
 } from "@workspace/api-zod";
 import { getActivePlayer, hasActiveVip, serializePlayer } from "../lib/session";
-import { applyBattlePassTierRewards } from "../lib/battle-pass";
+import { grantStoreItem } from "../lib/store-grant";
 
 const router: IRouter = Router();
 
@@ -111,59 +111,16 @@ router.post("/store/purchase", async (req, res): Promise<void> => {
 
     let amountUsd = 0;
     let amountGems = 0;
-    let newGems = lockedPlayer.gems;
     if (parsed.data.paymentMethod === "gems") {
       if (item.priceGems <= 0) return { ok: false as const, error: "This item can only be purchased with card", status: 400 };
       if (lockedPlayer.gems < item.priceGems) return { ok: false as const, error: "Not enough gems", status: 400 };
       amountGems = item.priceGems;
-      newGems -= item.priceGems;
     } else {
       amountUsd = item.priceUsd;
     }
-
-    newGems += item.gemsReward;
-    const activatesBattlePass = item.category === "battle_pass" && !lockedPlayer.battlePassPremium;
-    const premiumBacklog = activatesBattlePass
-      ? await applyBattlePassTierRewards(tx, lockedPlayer, 1, lockedPlayer.battlePassTier, "premium")
-      : null;
-    if (premiumBacklog) newGems += premiumBacklog.gems;
-    const baseTime = hasActiveVip(lockedPlayer) && lockedPlayer.vipExpiresAt
-      ? lockedPlayer.vipExpiresAt.getTime()
-      : Date.now();
-    const vipExpiresAt = item.vipDays > 0
-      ? new Date(baseTime + item.vipDays * 86400_000)
-      : lockedPlayer.vipExpiresAt;
-    const ownedItemIds = Array.from(new Set([
-      ...(lockedPlayer.ownedItemIds ?? []),
-      ...(premiumBacklog?.ownedItemIds ?? []),
-      item.id,
-    ]));
-
-    const [updatedPlayer] = await tx
-      .update(playersTable)
-      .set({
-        gems: newGems,
-        coins: lockedPlayer.coins + item.coinsReward,
-        isVip: item.vipDays > 0 || lockedPlayer.isVip,
-        vipExpiresAt,
-        battlePassPremium: lockedPlayer.battlePassPremium || item.category === "battle_pass",
-        ownedItemIds,
-      })
-      .where(eq(playersTable.id, lockedPlayer.id))
-      .returning();
-    const [order] = await tx
-      .insert(donationOrdersTable)
-      .values({
-        playerId: lockedPlayer.id,
-        username: lockedPlayer.username,
-        itemId: item.id,
-        itemName: item.name,
-        paymentMethod: parsed.data.paymentMethod,
-        amountUsd,
-        amountGems,
-        status: "completed",
-      })
-      .returning();
+    const { updatedPlayer, order, activatesBattlePass } = await grantStoreItem(tx, lockedPlayer, item, {
+      method: parsed.data.paymentMethod, amountUsd, amountGems,
+    });
     return { ok: true as const, updatedPlayer, order, activatesBattlePass };
   });
 

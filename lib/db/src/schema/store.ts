@@ -38,3 +38,34 @@ export const donationOrdersTable = pgTable("donation_orders", {
 
 export type StoreItemRow = typeof storeItemsTable.$inferSelect;
 export type DonationOrderRow = typeof donationOrdersTable.$inferSelect;
+
+/** A donation the player started in the store: they pay `amountUah` into the monobank jar with `code` in the comment. */
+export const donationPaymentsTable = pgTable("donation_payments", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  playerId: integer("player_id").references(() => playersTable.id, { onDelete: "set null" }),
+  username: text("username").notNull(),
+  itemId: integer("item_id").notNull().references(() => storeItemsTable.id),
+  itemName: text("item_name").notNull(),
+  amountUah: integer("amount_uah").notNull(),
+  // pending -> paid (item granted) | expired
+  status: text("status").notNull().default("pending"),
+  paidKop: integer("paid_kop"),
+  monoTxId: text("mono_tx_id"),
+  confirmedBy: text("confirmed_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+});
+
+/** Every top-up of the monobank jar the server has seen (from the statement API), matched to a payment or not. */
+export const monoJarTransactionsTable = pgTable("mono_jar_transactions", {
+  id: text("id").primaryKey(),
+  amountKop: integer("amount_kop").notNull(),
+  comment: text("comment").notNull().default(""),
+  description: text("description").notNull().default(""),
+  matchedCode: text("matched_code"),
+  txTime: timestamp("tx_time", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type DonationPaymentRow = typeof donationPaymentsTable.$inferSelect;

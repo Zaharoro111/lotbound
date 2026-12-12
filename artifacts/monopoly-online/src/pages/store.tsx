@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CreditCard, Crown, Dices, Frame, Gem, Map, MessageCircle, Scale, Shield, Sparkles, Ticket, Coins, Zap, Receipt, UserRound } from "lucide-react";
+import { Check, Crown, Heart, Dices, Frame, Gem, Map, MessageCircle, Scale, Shield, Sparkles, Ticket, Coins, Zap, Receipt, UserRound } from "lucide-react";
 import {
   useListStoreItems, usePurchaseStoreItem, useListMyOrders, useGetCurrentPlayer, useUpdateCurrentPlayer,
   useSpinCosmeticRoulette, useSpinAvatarRoulette, getListStoreItemsQueryKey, getListMyOrdersQueryKey, getGetCurrentPlayerQueryKey, getGetBattlePassQueryKey, type StoreItem, type PlayerProfileUpdate,
@@ -15,6 +15,7 @@ import { AvatarArtwork } from "@/components/avatar-artwork";
 import { useAvatarLabel } from "@/lib/leaders";
 import { LeaderRoulette } from "@/components/leader-roulette";
 import { PACK_STICKERS, Sticker, type StickerPackId } from "@/components/stickers";
+import { DonateDialog, DonateHero, PendingDonations, uahPrice, useDonateConfig, useDonateT, type DonatePayment } from "@/components/donate";
 
 /** Store items that unlock a chat sticker pack (server: lib/stickers.ts). */
 const STICKER_PACK_OF_ITEM: Record<string, StickerPackId> = {
@@ -39,6 +40,11 @@ export default function Store() {
   const { data: me } = useGetCurrentPlayer();
   const [cat, setCat] = useState<string>("all");
   const [justBought, setJustBought] = useState<StoreItem | null>(null);
+  const donateCfg = useDonateConfig();
+  const dtx = useDonateT();
+  const [donateItem, setDonateItem] = useState<StoreItem | null>(null);
+  const [donatePayment, setDonatePayment] = useState<DonatePayment | null>(null);
+  const donations = donateCfg.data?.enabled ? donateCfg.data : null;
   const [roulettePrize, setRoulettePrize] = useState<StoreItem | null>(null);
   const [rouletteRolling, setRouletteRolling] = useState(false);
   const [rouletteReel, setRouletteReel] = useState<{
@@ -122,7 +128,7 @@ export default function Store() {
   });
   const update = useUpdateCurrentPlayer({ mutation: { onSuccess: (p) => { qc.setQueryData(getGetCurrentPlayerQueryKey(), p); setJustBought(null); toast({ title: t("equipped") }); } } });
 
-  const buy = (item: StoreItem, method: "gems" | "card_demo") => {
+  const buy = (item: StoreItem, method: "gems") => {
     purchase.mutate({ data: { itemId: item.id, paymentMethod: method } }, {
       onSuccess: (r) => {
         qc.setQueryData(getGetCurrentPlayerQueryKey(), r.player);
@@ -171,6 +177,12 @@ export default function Store() {
     <div className="mx-auto max-w-[1400px] px-3 sm:px-6 py-10">
       <PageHeader kicker={t("fair_play")} title={t("store_title")} sub={t("store_sub")}
         right={me && <div className="panel px-4 py-3 flex items-center gap-4 text-sm tabular"><span className="flex items-center gap-1.5"><Gem className="h-4 w-4 text-secondary" />{fmt(me.gems)}</span><span className="flex items-center gap-1.5"><Coins className="h-4 w-4 text-primary" />{fmt(me.coins)}</span></div>} />
+
+      {donations && <PendingDonations cfg={donations} onOpen={(p) => setDonatePayment(p)} />}
+      {donations && (
+        <DonateHero cfg={donations} label={itemLabel} onDonate={setDonateItem}
+          packs={(items.data ?? []).filter((i) => i.isActive && i.priceUsd > 0 && (i.category === "currency" || i.category === "vip")).sort((a, b) => a.priceUsd - b.priceUsd).slice(0, 3)} />
+      )}
 
       <Link href="/battle-pass" className="panel mb-6 flex items-center justify-between gap-4 rounded-xl border border-primary/30 bg-primary/5 px-4 py-4 transition-colors hover:bg-primary/10 sm:px-5" data-testid="link-battle-pass-track">
         <span className="flex min-w-0 items-center gap-3">
@@ -429,11 +441,13 @@ export default function Store() {
                           <Gem className="h-4 w-4" />{fmt(it.priceGems)}
                         </button>
                       )}
-                      {it.priceUsd > 0 && (
-                        <button onClick={() => buy(it, "card_demo")} disabled={purchase.isPending}
-                          className="flex-1 gold-btn h-10 rounded-md font-bold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-50" data-testid={`button-buy-card-${it.id}`}>
-                          <CreditCard className="h-4 w-4" />${it.priceUsd.toFixed(2)}
+                      {it.priceUsd > 0 && donations ? (
+                        <button onClick={() => setDonateItem(it)}
+                          className="flex-1 gold-btn h-10 rounded-md font-bold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-transform" data-testid={`button-buy-card-${it.id}`}>
+                          <Heart className="h-4 w-4 fill-current" />{uahPrice(it.priceUsd, donations.uahPerUsd)} ₴
                         </button>
+                      ) : it.priceGems <= 0 && (
+                        <div className="flex-1 h-10 rounded-md border border-border grid place-items-center text-sm text-muted-foreground">{dtx.soon}</div>
                       )}
                     </>}
                   </div>
@@ -451,12 +465,15 @@ export default function Store() {
               <div key={o.id} className="p-4 flex items-center gap-4 text-sm" data-testid={`row-order-${o.id}`}>
                 <div className="flex-1 font-semibold">{o.itemName}</div>
                 <div className="text-muted-foreground text-xs">{new Date(o.createdAt).toLocaleString()}</div>
-                <div className="font-mono tabular w-24 text-end">{o.paymentMethod === "gems" ? `${o.amountGems} gems` : `$${o.amountUsd.toFixed(2)}`}</div>
+                <div className="font-mono tabular w-24 text-end">{o.paymentMethod === "gems" ? `${o.amountGems} gems` : o.paymentMethod === "monobank" ? `${uahPrice(o.amountUsd, donateCfg.data?.uahPerUsd ?? 42)} ₴` : `$${o.amountUsd.toFixed(2)}`}</div>
                 <span className={cn("text-[10px] uppercase font-bold px-2 py-0.5 rounded", o.status === "completed" ? "bg-[#2FB57A]/15 text-[#2FB57A]" : "bg-destructive/15 text-destructive")}>{o.status}</span>
               </div>
             ))}
         </div>
       </div>
+
+      <DonateDialog item={donateItem} payment={donatePayment} auto={!!donations?.auto} label={itemLabel}
+        onClose={() => { setDonateItem(null); setDonatePayment(null); }} />
 
       <Dialog open={!!justBought} onOpenChange={(v) => !v && setJustBought(null)}>
         <DialogContent className="max-w-sm text-center">

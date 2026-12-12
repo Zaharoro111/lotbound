@@ -40,6 +40,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS global_chat_messages (id serial PRIMARY KEY, player_id integer REFERENCES players(id) ON DELETE SET NULL, username text NOT NULL, role text NOT NULL DEFAULT 'player', is_vip boolean NOT NULL DEFAULT false, avatar text NOT NULL DEFAULT 'none', text text NOT NULL, is_deleted boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS global_chat_player_idx ON global_chat_messages (player_id, id)`,
   `ALTER TABLE global_chat_messages ADD COLUMN IF NOT EXISTS sticker text`,
+  `CREATE TABLE IF NOT EXISTS donation_payments (id serial PRIMARY KEY, code text NOT NULL CONSTRAINT donation_payments_code_unique UNIQUE, player_id integer REFERENCES players(id) ON DELETE SET NULL, username text NOT NULL, item_id integer NOT NULL REFERENCES store_items(id), item_name text NOT NULL, amount_uah integer NOT NULL, status text NOT NULL DEFAULT 'pending', paid_kop integer, mono_tx_id text, confirmed_by text, created_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz)`,
+  `CREATE TABLE IF NOT EXISTS mono_jar_transactions (id text PRIMARY KEY, amount_kop integer NOT NULL, comment text NOT NULL DEFAULT '', description text NOT NULL DEFAULT '', matched_code text, tx_time timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS site_settings (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`,
 ];
 

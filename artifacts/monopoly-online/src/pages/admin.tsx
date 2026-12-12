@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { useAdminT } from "@/lib/admin-i18n";
 import { PlayerDirectory } from "@/components/admin/player-manager";
 import { GameTools } from "@/components/admin/game-tools";
+import { DonationsAdmin } from "@/components/admin/donations-admin";
 
 export default function Admin() {
   const { t } = useI18n();
@@ -49,6 +50,7 @@ export default function Admin() {
               <TabsTrigger key={v} value={v} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid={`tab-admin-${v}`}>{t(`a_${v}` as TKey)}</TabsTrigger>
             ))}
             <TabsTrigger value="tools" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-tools">{at("tab_tools")}</TabsTrigger>
+            <TabsTrigger value="donations" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-donations">monobank 💛</TabsTrigger>
           </TabsList>
           <TabsContent value="overview" className="mt-5"><Overview /></TabsContent>
           <TabsContent value="players" className="mt-5"><PlayerDirectory isAdmin={me.role === "admin"} /></TabsContent>
@@ -56,6 +58,7 @@ export default function Admin() {
           <TabsContent value="store" className="mt-5"><StoreAdmin /></TabsContent>
           <TabsContent value="audit" className="mt-5"><Audit /></TabsContent>
           <TabsContent value="tools" className="mt-5"><GameTools isAdmin={me.role === "admin"} /></TabsContent>
+          <TabsContent value="donations" className="mt-5"><DonationsAdmin isAdmin={me.role === "admin"} /></TabsContent>
         </Tabs>
       )}
     </div>
