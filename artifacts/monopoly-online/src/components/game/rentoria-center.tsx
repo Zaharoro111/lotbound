@@ -51,6 +51,7 @@ export function RentoriaCenter({
       ) && !event.text.includes("Суму встановив Admin1488."))
       .map((e) => ({
         id: `ev-${e.id}`,
+        seq: e.id,
         kind: "event" as const,
         evType: e.type,
         text: e.text,
@@ -58,11 +59,14 @@ export function RentoriaCenter({
       })),
     ...g.chatMessages.map((m) => ({
       id: `chat-${m.id}`,
+      seq: m.id,
       kind: "chat" as const,
       msg: m,
       createdAt: m.createdAt,
     })),
-  ].sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime());
+  // Events written in the same millisecond (the roll and what the landing caused) keep the
+  // order the server gave them ids in, so "rolled 4 and 3" comes before "must pay rent".
+  ].sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime() || (x.kind === y.kind ? x.seq - y.seq : 0));
 
   // The server keeps only the last 50 events, so the list length stops changing in a long
   // game; follow the id of the newest line instead.
