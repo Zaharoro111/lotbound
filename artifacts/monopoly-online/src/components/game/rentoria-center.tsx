@@ -69,7 +69,9 @@ export function RentoriaCenter({
   const lastFeedId = feedItems[feedItems.length - 1]?.id;
   useEffect(() => {
     for (const [el, stick] of [[feedRef.current, stickToBottom], [mobileFeedRef.current, mobileStick]] as const) {
-      if (el && stick.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+      // Instant jump: a smooth scroll fires scroll events mid-way, which read as the player
+      // scrolling up and switched following off.
+      if (el && stick.current) el.scrollTop = el.scrollHeight;
     }
   }, [lastFeedId]);
   useEffect(() => {
