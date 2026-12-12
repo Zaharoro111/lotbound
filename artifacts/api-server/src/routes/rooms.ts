@@ -239,6 +239,23 @@ function normalizeCashBalances(state: StoredRoomState): boolean {
 
 type StateGuard = { turnNumber: number; turnPhase: string };
 
+/**
+ * When the last real player is out (surrender, bankruptcy, removed by an admin),
+ * nobody is left to watch the bots, so the match ends: the richest bot wins.
+ */
+function endIfOnlyBotsLeft(state: StoredRoomState): void {
+  if (state.turnPhase === "finished" || state.turnPhase === "waiting") return;
+  if (!state.players.some((p) => !p.isBot)) return;
+  const alive = state.players.filter((p) => !p.isBankrupt);
+  if (alive.length === 0 || !alive.every((p) => p.isBot)) return;
+  const best = alive.reduce((a, b) => (calculateNetWorth(state, b) > calculateNetWorth(state, a) ? b : a));
+  state.winnerGamePlayerId = best.id;
+  state.turnPhase = "finished";
+  state.activeAuction = null;
+  delete state.pendingEventCardChoice;
+  addLog(state, "system", `Живих гравців не лишилось — партію завершено. Перемагає ${best.username} з найбільшим капіталом.`);
+}
+
 async function saveRoomState(
   room: RoomRow,
   state: StoredRoomState,
@@ -259,6 +276,7 @@ async function writeRoomState(
   guard?: StateGuard,
 ): Promise<RoomRow | undefined> {
   normalizeCashBalances(state);
+  endIfOnlyBotsLeft(state);
   state.turnStartedAt ??= new Date().toISOString();
   let status = room.status;
   let winnerUsername = room.winnerUsername;
@@ -1714,18 +1732,8 @@ router.post("/rooms/:roomId/surrender", async (req, res): Promise<void> => {
     res.status(409).json({ error: "Ви вже не берете участі в цій партії" });
     return;
   }
-  let [updated] = await db.select().from(roomsTable).where(eq(roomsTable.id, room.id));
-  // Only bots left: nobody is there to watch them play on, so the match ends now.
-  const state = structuredClone(updated!.stateJson);
-  const alive = state.players.filter((p) => !p.isBankrupt);
-  if (state.turnPhase !== "finished" && alive.length > 0 && alive.every((p) => p.isBot)) {
-    const best = alive.reduce((a, b) => (calculateNetWorth(state, b) > calculateNetWorth(state, a) ? b : a));
-    state.winnerGamePlayerId = best.id;
-    state.turnPhase = "finished";
-    state.activeAuction = null;
-    addLog(state, "system", `Живих гравців не лишилось — партію завершено. Перемагає ${best.username} з найбільшим капіталом.`);
-    updated = await saveRoomState(updated!, state);
-  }
+  // The save above already ended the match if only bots are left.
+  const [updated] = await db.select().from(roomsTable).where(eq(roomsTable.id, room.id));
   notifyRoomChanged(room.id);
   res.json(SurrenderRoomResponse.parse(await buildGameStatePayload(updated!)));
 });
