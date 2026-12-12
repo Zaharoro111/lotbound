@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Disc3, ExternalLink, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { useSetRoomMusic, type MusicAlbum, type MusicNow } from "@workspace/api-client-react";
+import { Disc3, ExternalLink, ListMusic, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSetRoomAlbum, useSetRoomMusic, getGetRoomStateQueryKey, type MusicAlbum, type MusicNow } from "@workspace/api-client-react";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { errMsg } from "@/components/shell";
 import { useI18n } from "@/lib/i18n-context";
 import type { Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -196,51 +200,120 @@ function SpotifyAlbum({ id, tx }: { id: string; tx: (typeof TX)["en"] }) {
  * The album the VIP host attached to the room. Each player opens it and switches tracks
  * on their own device; minimizing removes the player, which stops the music.
  */
-export function AlbumPlayer({ album, musicNow, roomId, isHost, hostName }: {
-  album: MusicAlbum; musicNow?: MusicNow | null; roomId: number; isHost: boolean; hostName: string;
+const EDIT_TX: Record<Lang, { change: string; add: string; placeholder: string; save: string; cancel: string; solo: string; together: string; youtubeOnly: string; saved: string }> = {
+  uk: { change: "Змінити плейлист", add: "Додати плейлист", placeholder: "Посилання на плейлист YouTube, альбом Spotify або сет SoundCloud", save: "Увімкнути", cancel: "Скасувати", solo: "Кожен сам", together: "Усім разом", youtubeOnly: "«Усім разом» — лише для плейлистів YouTube", saved: "Плейлист змінено" },
+  ru: { change: "Сменить плейлист", add: "Добавить плейлист", placeholder: "Ссылка на плейлист YouTube, альбом Spotify или сет SoundCloud", save: "Включить", cancel: "Отмена", solo: "Каждый сам", together: "Всем вместе", youtubeOnly: "«Всем вместе» — только для плейлистов YouTube", saved: "Плейлист сменён" },
+  en: { change: "Change playlist", add: "Add a playlist", placeholder: "Link to a YouTube playlist, Spotify album or SoundCloud set", save: "Play it", cancel: "Cancel", solo: "Each on their own", together: "Everyone together", youtubeOnly: "\u201cEveryone together\u201d works with YouTube playlists only", saved: "Playlist changed" },
+  he: { change: "החלפת פלייליסט", add: "הוספת פלייליסט", placeholder: "קישור לפלייליסט YouTube, אלבום Spotify או סט SoundCloud", save: "הפעל", cancel: "ביטול", solo: "כל אחד לעצמו", together: "כולם ביחד", youtubeOnly: "\u201cכולם ביחד\u201d רק לפלייליסטים של YouTube", saved: "הפלייליסט הוחלף" },
+  ka: { change: "პლეილისტის შეცვლა", add: "პლეილისტის დამატება", placeholder: "YouTube-ის პლეილისტის, Spotify-ის ალბომის ან SoundCloud-ის სეტის ბმული", save: "ჩართვა", cancel: "გაუქმება", solo: "ყველა თავისთვის", together: "ყველა ერთად", youtubeOnly: "„ყველა ერთად“ მხოლოდ YouTube-ის პლეილისტებისთვისაა", saved: "პლეილისტი შეიცვალა" },
+  "es-MX": { change: "Cambiar playlist", add: "Agregar playlist", placeholder: "Enlace a una playlist de YouTube, álbum de Spotify o set de SoundCloud", save: "Poner", cancel: "Cancelar", solo: "Cada quien por su lado", together: "Todos juntos", youtubeOnly: "\u201cTodos juntos\u201d solo funciona con playlists de YouTube", saved: "Playlist cambiada" },
+};
+
+/** The VIP host's form for putting a different album on, mid-match. */
+function AlbumEditor({ roomId, current, onDone }: { roomId: number; current: MusicAlbum | null; onDone: () => void }) {
+  const { lang } = useI18n();
+  const ex = EDIT_TX[lang] ?? EDIT_TX.en;
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const setAlbum = useSetRoomAlbum();
+  const [url, setUrl] = useState("");
+  const [together, setTogether] = useState(!!current?.shared);
+  const youtube = /(^|\/\/|\.)(youtube\.com|youtu\.be)\//i.test(url);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!url.trim()) return;
+    setAlbum.mutate({ roomId, data: { musicAlbumUrl: url.trim(), musicShared: together && youtube } }, {
+      onSuccess: (state) => { qc.setQueryData(getGetRoomStateQueryKey(roomId), state); toast({ title: ex.saved }); onDone(); },
+      onError: (err) => toast({ title: errMsg(err), variant: "destructive" }),
+    });
+  };
+  return (
+    <form onSubmit={submit} className="mb-3 space-y-2 rounded-lg border border-border bg-background/60 p-2.5" data-testid="form-album-change">
+      <Input type="url" inputMode="url" maxLength={300} autoFocus placeholder={ex.placeholder} value={url} onChange={(e) => setUrl(e.target.value)} className="h-9 text-xs" data-testid="input-album-change" />
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup">
+        {([false, true] as const).map((t) => {
+          const disabled = t && !youtube && !!url;
+          const active = t ? together && !disabled : !(together && !disabled);
+          return (
+            <button key={String(t)} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => setTogether(t)}
+              className={cn("h-8 rounded-md border text-xs font-semibold disabled:opacity-40", active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted")}>
+              {t ? ex.together : ex.solo}
+            </button>
+          );
+        })}
+      </div>
+      {url && !youtube && <p className="text-[11px] text-muted-foreground">{ex.youtubeOnly}</p>}
+      <div className="flex justify-end gap-1.5">
+        <button type="button" onClick={onDone} className="h-8 px-3 rounded-md border border-border text-xs hover:bg-muted">{ex.cancel}</button>
+        <button type="submit" disabled={!url.trim() || setAlbum.isPending} className="h-8 px-3 rounded-md gold-btn text-xs font-bold disabled:opacity-50" data-testid="button-album-change-save">{ex.save}</button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * The album the VIP host attached to the room. Each player opens it and switches tracks
+ * on their own device (or follows the host in "everyone together" mode); the VIP host
+ * can put another album on during the match. Minimizing removes the player, which stops the music.
+ */
+export function AlbumPlayer({ album, musicNow, roomId, isHost, canEdit, hostName }: {
+  album: MusicAlbum | null; musicNow?: MusicNow | null; roomId: number; isHost: boolean;
+  /** The host has active VIP: may replace (or add) the album. */
+  canEdit: boolean;
+  hostName: string;
 }) {
   const { lang } = useI18n();
   const tx = TX[lang] ?? TX.en;
+  const ex = EDIT_TX[lang] ?? EDIT_TX.en;
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const setMusic = useSetRoomMusic();
-  const shared = !!album.shared && album.provider === "youtube";
+  const shared = !!album?.shared && album.provider === "youtube";
   const mode: Mode = !shared ? "solo" : isHost ? "lead" : "follow";
   const lead = (m: { index: number; position: number; paused: boolean }) => setMusic.mutate({ roomId, data: m });
 
   useEffect(() => {
-    suppressWinterMusic(open);
+    suppressWinterMusic(open && !!album);
     return () => suppressWinterMusic(false);
-  }, [open]);
+  }, [open, album]);
 
   const close = () => {
     // The host closing the player pauses the music for everyone.
     if (mode === "lead" && musicNow && !musicNow.paused) {
       lead({ index: musicNow.index, position: musicNow.position + musicNow.ageMs / 1000, paused: true });
     }
+    setEditing(false);
     setOpen(false);
   };
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)}
+      <button type="button" onClick={() => { setOpen(true); if (!album) setEditing(true); }}
         className="fixed bottom-24 start-3 lg:bottom-5 lg:start-5 z-40 h-11 pl-3 pr-4 rounded-full flex items-center gap-2 border border-primary/50 bg-card/90 text-sm font-semibold shadow-lg backdrop-blur hover:bg-card"
         data-testid="button-album-open">
-        <Disc3 className="h-5 w-5 text-primary animate-[spin_4s_linear_infinite] motion-reduce:animate-none" />
-        {tx.album}{shared && <span className="text-xs font-normal text-primary">· {tx.together}</span>}
+        {album ? <Disc3 className="h-5 w-5 text-primary animate-[spin_4s_linear_infinite] motion-reduce:animate-none" /> : <ListMusic className="h-5 w-5 text-primary" />}
+        {album ? tx.album : ex.add}{shared && <span className="text-xs font-normal text-primary">· {tx.together}</span>}
       </button>
     );
   }
   return (
     <div className="fixed bottom-24 start-3 lg:bottom-5 lg:start-5 z-40 w-[min(320px,calc(100vw-1.5rem))] rounded-xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur" data-testid="panel-album">
-      <div className="mb-2 flex items-center gap-2">
-        <Disc3 className="h-4 w-4 text-primary" />
+      <div className="mb-2 flex items-center gap-1">
+        <Disc3 className="h-4 w-4 text-primary me-1" />
         <span className="flex-1 font-display text-sm">{tx.album}{shared && <span className="ms-1 text-xs font-sans text-primary">· {tx.together}</span>}</span>
-        <a href={album.url} target="_blank" rel="noopener noreferrer" aria-label={tx.open} title={tx.open} className="h-7 w-7 grid place-items-center rounded hover:bg-muted"><ExternalLink className="h-3.5 w-3.5" /></a>
+        {canEdit && album && (
+          <button type="button" onClick={() => setEditing((v) => !v)} aria-label={ex.change} title={ex.change} aria-pressed={editing}
+            className={cn("h-7 w-7 grid place-items-center rounded hover:bg-muted", editing && "bg-primary/15 text-primary")} data-testid="button-album-change">
+            <ListMusic className="h-4 w-4" />
+          </button>
+        )}
+        {album && <a href={album.url} target="_blank" rel="noopener noreferrer" aria-label={tx.open} title={tx.open} className="h-7 w-7 grid place-items-center rounded hover:bg-muted"><ExternalLink className="h-3.5 w-3.5" /></a>}
         <button type="button" onClick={close} aria-label={tx.hide} title={tx.hide} className="h-7 w-7 grid place-items-center rounded hover:bg-muted" data-testid="button-album-close"><X className="h-4 w-4" /></button>
       </div>
-      {album.provider === "youtube" && <YouTubeAlbum listId={album.id} tx={tx} mode={mode} musicNow={musicNow} onLead={mode === "lead" ? lead : undefined} hostName={hostName} />}
-      {album.provider === "soundcloud" && <SoundCloudAlbum url={album.url} tx={tx} />}
-      {album.provider === "spotify" && <SpotifyAlbum id={album.id} tx={tx} />}
+      {editing && canEdit && <AlbumEditor roomId={roomId} current={album} onDone={() => { setEditing(false); if (!album) setOpen(false); }} />}
+      {album?.provider === "youtube" && <YouTubeAlbum key={`${album.id}:${shared}`} listId={album.id} tx={tx} mode={mode} musicNow={musicNow} onLead={mode === "lead" ? lead : undefined} hostName={hostName} />}
+      {album?.provider === "soundcloud" && <SoundCloudAlbum key={album.id} url={album.url} tx={tx} />}
+      {album?.provider === "spotify" && <SpotifyAlbum key={album.id} id={album.id} tx={tx} />}
     </div>
   );
 }

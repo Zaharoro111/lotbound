@@ -101,6 +101,7 @@ export default function Game() {
 
   const g = state.data;
   const mine = g.players.find((p) => me && p.playerId === me.id) ?? null;
+  const amHost = !!me && g.room.hostUsername === me.username;
   const current = g.players.find((p) => p.id === g.currentTurnGamePlayerId) ?? null;
   // The server only times human turns that are still being played (not bots, auctions or a finished turn).
   const turnTimerActive = !!current && !current.isBot && ["roll", "action", "event_card_choice"].includes(g.turnPhase);
@@ -127,7 +128,10 @@ export default function Game() {
 
   return (
     <div className="mx-auto max-w-[1460px] px-2 sm:px-4 py-3">
-      {g.musicAlbum && <AlbumPlayer album={g.musicAlbum} musicNow={g.musicNow} roomId={roomId} isHost={!!me && me.id === g.musicAlbum.hostPlayerId} hostName={g.room.hostUsername} />}
+      {(g.musicAlbum || (amHost && me?.isVip && g.room.status !== "finished")) && (
+        <AlbumPlayer album={g.musicAlbum ?? null} musicNow={g.musicNow} roomId={roomId} isHost={amHost}
+          canEdit={amHost && !!me?.isVip && g.room.status !== "finished"} hostName={g.room.hostUsername} />
+      )}
       {/* Rentoria-style Top Action Strip right above the board */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 mb-2.5">
         <div className="flex w-full sm:w-auto sm:flex-1 items-center gap-2.5 min-w-0">
@@ -178,7 +182,7 @@ export default function Game() {
             roomId={roomId}
             waiting={g.room.status === "waiting"}
             inMatch={!!mine && !mine.isBankrupt && g.room.status !== "finished" && g.turnPhase !== "finished"}
-            isHost={!!me && g.room.hostUsername === me.username}
+            isHost={amHost}
           />
           {mine && (
             <>

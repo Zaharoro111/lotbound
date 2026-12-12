@@ -3950,6 +3950,168 @@ export const SurrenderRoomResponse = zod.object({
 
 
 /**
+ * @summary The VIP host replaces the room's music album during the match
+ */
+export const SetRoomAlbumParams = zod.object({
+  "roomId": zod.coerce.number().int()
+})
+
+export const setRoomAlbumBodyMusicAlbumUrlMin = 1;
+export const setRoomAlbumBodyMusicAlbumUrlMax = 300;
+
+
+
+export const SetRoomAlbumBody = zod.object({
+  "musicAlbumUrl": zod.string().min(setRoomAlbumBodyMusicAlbumUrlMin).max(setRoomAlbumBodyMusicAlbumUrlMax),
+  "musicShared": zod.boolean().optional()
+})
+
+export const setRoomAlbumResponseMusicNowOneIndexMin = 0;
+
+export const setRoomAlbumResponseMusicNowOnePositionMin = 0;
+
+export const setRoomAlbumResponsePendingChargeOneAmountMin = 0;
+
+export const setRoomAlbumResponseJackpotPoolMin = 0;
+
+export const setRoomAlbumResponsePendingEventCardChoiceOneCardCountMin = 1;
+export const setRoomAlbumResponsePendingEventCardChoiceOneCardCountMax = 5;
+
+
+
+export const SetRoomAlbumResponse = zod.object({
+  "room": zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "hostUsername": zod.string(),
+  "status": zod.enum(['waiting', 'playing', 'finished']),
+  "playerCount": zod.int(),
+  "maxPlayers": zod.int(),
+  "isPrivate": zod.boolean(),
+  "isRanked": zod.boolean(),
+  "roomMode": zod.enum(['classic', 'blitz', 'high_stakes', 'crisis', 'fortune', 'jackpot_fever', 'property_gamble']),
+  "startingCash": zod.int(),
+  "creditLimit": zod.int(),
+  "turnTimerSec": zod.int(),
+  "createdAt": zod.string(),
+  "isHost": zod.boolean().optional()
+}),
+  "players": zod.array(zod.object({
+  "id": zod.int(),
+  "playerId": zod.int().nullable(),
+  "username": zod.string(),
+  "isBot": zod.boolean(),
+  "color": zod.string(),
+  "position": zod.int(),
+  "cash": zod.int(),
+  "debt": zod.int(),
+  "loanInterestDue": zod.int(),
+  "inJail": zod.boolean(),
+  "jailTurns": zod.int(),
+  "isBankrupt": zod.boolean(),
+  "isVip": zod.boolean(),
+  "activeTitle": zod.string(),
+  "tokenSkin": zod.string(),
+  "diceSkin": zod.string(),
+  "nicknameEffect": zod.string().optional(),
+  "avatarEffect": zod.string().optional(),
+  "avatarFrame": zod.string().optional(),
+  "avatar": zod.string().optional(),
+  "lastBuildTurnNumber": zod.int().optional()
+})),
+  "board": zod.array(zod.object({
+  "index": zod.int(),
+  "key": zod.string(),
+  "type": zod.enum(['go', 'property', 'railroad', 'utility', 'tax', 'chance', 'event', 'jail', 'free_parking', 'go_to_jail', 'skip', 'back', 'casino', 'property_gamble', 'jackpot']),
+  "colorGroup": zod.string(),
+  "price": zod.int(),
+  "baseRent": zod.int(),
+  "houseCost": zod.int(),
+  "ownerPlayerId": zod.int().nullish(),
+  "houses": zod.int(),
+  "isMortgaged": zod.boolean()
+})),
+  "currentTurnGamePlayerId": zod.int().nullable(),
+  "turnPhase": zod.enum(['waiting', 'roll', 'action', 'auction', 'event_card_choice', 'end_turn', 'finished']),
+  "lastDice": zod.array(zod.int()),
+  "turnNumber": zod.int(),
+  "turnStartedAt": zod.coerce.date(),
+  "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
+  "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
+  "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(setRoomAlbumResponseMusicNowOneIndexMin),
+  "position": zod.number().min(setRoomAlbumResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
+  "pendingCharge": zod.union([zod.object({
+  "type": zod.enum(['rent', 'tax']),
+  "amount": zod.int().min(setRoomAlbumResponsePendingChargeOneAmountMin),
+  "recipientUsername": zod.string().nullable(),
+  "canDeclareBankruptcy": zod.boolean()
+}),zod.null()]),
+  "jackpotPool": zod.int().min(setRoomAlbumResponseJackpotPoolMin),
+  "pendingEventCardChoice": zod.union([zod.object({
+  "playerId": zod.int(),
+  "cardCount": zod.int().min(setRoomAlbumResponsePendingEventCardChoiceOneCardCountMin).max(setRoomAlbumResponsePendingEventCardChoiceOneCardCountMax)
+}),zod.null()]),
+  "winnerGamePlayerId": zod.int().nullish(),
+  "activeAuction": zod.union([zod.object({
+  "tileIndex": zod.int(),
+  "tileKey": zod.string(),
+  "currentBid": zod.int(),
+  "highestBidderId": zod.int().nullish(),
+  "highestBidderName": zod.string().nullish(),
+  "minIncrement": zod.int(),
+  "endsAt": zod.string()
+}),zod.null()]).optional(),
+  "pendingTrades": zod.array(zod.object({
+  "id": zod.int(),
+  "fromGamePlayerId": zod.int(),
+  "fromUsername": zod.string(),
+  "toGamePlayerId": zod.int(),
+  "toUsername": zod.string(),
+  "offerCash": zod.int(),
+  "offerTileIndices": zod.array(zod.int()),
+  "requestCash": zod.int(),
+  "requestTileIndices": zod.array(zod.int()),
+  "status": zod.enum(['pending', 'accepted', 'declined'])
+})),
+  "recentEvents": zod.array(zod.object({
+  "id": zod.int(),
+  "text": zod.string(),
+  "type": zod.enum(['roll', 'buy', 'rent', 'auction', 'loan', 'trade', 'event', 'system']),
+  "createdAt": zod.string(),
+  "eventCard": zod.object({
+  "key": zod.enum(['city_express', 'lottery_ticket', 'investor_dividend', 'branch_repair', 'casino_route']),
+  "title": zod.string(),
+  "description": zod.string(),
+  "playerId": zod.int()
+}).optional()
+})),
+  "chatMessages": zod.array(zod.object({
+  "id": zod.int(),
+  "roomId": zod.int(),
+  "playerId": zod.int(),
+  "username": zod.string(),
+  "isVip": zod.boolean(),
+  "role": zod.enum(['player', 'moderator', 'admin']),
+  "text": zod.string(),
+  "isDeleted": zod.boolean(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
  * @summary The host of a shared-album room reports the track and position everyone should hear
  */
 export const SetRoomMusicParams = zod.object({

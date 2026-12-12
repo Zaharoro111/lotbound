@@ -504,6 +504,15 @@ export interface MusicNow {
   ageMs: number;
 }
 
+export interface RoomAlbumInput {
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  musicAlbumUrl: string;
+  musicShared?: boolean;
+}
+
 export interface MusicNowInput {
   /**
      * @minimum 0

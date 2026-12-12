@@ -71,6 +71,9 @@ import {
   EndTurnResponse,
   SendChatMessageParams,
   SetRoomMusicParams,
+  SetRoomAlbumParams,
+  SetRoomAlbumBody,
+  SetRoomAlbumResponse,
   SurrenderRoomParams,
   SurrenderRoomResponse,
   SetRoomMusicBody,
@@ -157,6 +160,29 @@ function serializeRoomSummary(room: RoomRow, viewerPlayerId?: number) {
 /** Chat messages sent with each room update; older ones stay in the database. */
 const CHAT_HISTORY_LIMIT = 100;
 
+/** The room's album: its own column, or (rooms made before the column) the copy in stateJson. */
+function roomAlbum(room: RoomRow): MusicAlbum | null {
+  return room.musicAlbum ?? room.stateJson.musicAlbum ?? null;
+}
+
+/** Validates a VIP album link and the "everyone together" choice (YouTube only). */
+function checkAlbumRequest(
+  player: { isVip: boolean; vipExpiresAt: Date | null },
+  url: string,
+  shared: boolean,
+): { album: MusicAlbum } | { status: number; error: string } {
+  if (!hasActiveVip(player)) return { status: 403, error: "Музичний альбом у кімнаті доступний лише з VIP" };
+  const album = parseMusicAlbumUrl(url);
+  if (!album) {
+    return { status: 400, error: "Посилання на альбом не підходить: потрібен плейлист YouTube / YouTube Music, альбом чи плейлист Spotify або сет SoundCloud" };
+  }
+  if (shared) {
+    if (album.provider !== "youtube") return { status: 400, error: "Спільна музика для всіх працює лише з плейлистами YouTube / YouTube Music" };
+    album.shared = true;
+  }
+  return { album };
+}
+
 function serializeMusicNow(m: StoredMusicNow) {
   return { index: m.index, position: m.position, paused: m.paused, ageMs: Math.max(0, Date.now() - Date.parse(m.updatedAt)) };
 }
@@ -172,6 +198,7 @@ async function buildGameStatePayload(room: RoomRow) {
   ).reverse();
 
   const state = room.stateJson;
+  const album = roomAlbum(room);
   const currentPlayer = state.players.find((player) => player.id === state.currentTurnGamePlayerId);
   const charge = getPendingLandingCharge(state, currentPlayer);
   return {
@@ -194,8 +221,8 @@ async function buildGameStatePayload(room: RoomRow) {
     matchStartedAt: state.matchStartedAt ?? room.createdAt.toISOString(),
     finishedAt: room.finishedAt ? room.finishedAt.toISOString() : null,
     winnerNetWorth: room.winnerNetWorth ?? null,
-    musicAlbum: state.musicAlbum ? { ...state.musicAlbum, shared: state.musicAlbum.shared ?? false, hostPlayerId: room.hostPlayerId } : null,
-    musicNow: state.musicAlbum?.shared && room.musicNow ? serializeMusicNow(room.musicNow) : null,
+    musicAlbum: album ? { ...album, shared: album.shared ?? false, hostPlayerId: room.hostPlayerId } : null,
+    musicNow: album?.shared && room.musicNow ? serializeMusicNow(room.musicNow) : null,
     pendingCharge: charge && currentPlayer
       ? {
           ...charge,
@@ -529,22 +556,12 @@ router.post("/rooms", async (req, res): Promise<void> => {
   } = parsed.data;
   let musicAlbum: MusicAlbum | undefined;
   if (musicAlbumUrl?.trim()) {
-    if (!hasActiveVip(player)) {
-      res.status(403).json({ error: "Музичний альбом у кімнаті доступний лише з VIP" });
+    const checked = checkAlbumRequest(player, musicAlbumUrl, musicShared);
+    if ("error" in checked) {
+      res.status(checked.status).json({ error: checked.error });
       return;
     }
-    musicAlbum = parseMusicAlbumUrl(musicAlbumUrl) ?? undefined;
-    if (!musicAlbum) {
-      res.status(400).json({ error: "Посилання на альбом не підходить: потрібен плейлист YouTube / YouTube Music, альбом чи плейлист Spotify або сет SoundCloud" });
-      return;
-    }
-    if (musicShared) {
-      if (musicAlbum.provider !== "youtube") {
-        res.status(400).json({ error: "Спільна музика для всіх працює лише з плейлистами YouTube / YouTube Music" });
-        return;
-      }
-      musicAlbum.shared = true;
-    }
+    musicAlbum = checked.album;
   }
   const modeRules = MODE_RULES[roomMode];
   const access = modeAvailability(roomMode, player);
@@ -652,7 +669,6 @@ router.post("/rooms", async (req, res): Promise<void> => {
     ],
     nextLogId: 2,
     nextTradeId: 1,
-    ...(musicAlbum ? { musicAlbum } : {}),
   };
 
   const [created] = await db
@@ -671,6 +687,7 @@ router.post("/rooms", async (req, res): Promise<void> => {
       creditLimit,
       turnTimerSec,
       stateJson: initialState,
+      musicAlbum: musicAlbum ?? null,
     })
     .returning();
 
@@ -858,7 +875,7 @@ router.use("/rooms/:roomId", async (req, res, next): Promise<void> => {
   }
 
   const pathname = req.originalUrl.split("?")[0];
-  if (/\/rooms\/[^/]+\/(join|start|trades|chat|music|surrender)(\/|$)/.test(pathname)) {
+  if (/\/rooms\/[^/]+\/(join|start|trades|chat|music|surrender|album)(\/|$)/.test(pathname)) {
     next();
     return;
   }
@@ -1738,6 +1755,43 @@ router.post("/rooms/:roomId/surrender", async (req, res): Promise<void> => {
   res.json(SurrenderRoomResponse.parse(await buildGameStatePayload(updated!)));
 });
 
+router.post("/rooms/:roomId/album", async (req, res): Promise<void> => {
+  const player = await getActivePlayer(req, res);
+  const params = SetRoomAlbumParams.safeParse(req.params);
+  const body = SetRoomAlbumBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: "Invalid album" });
+    return;
+  }
+  const [room] = await db.select().from(roomsTable).where(eq(roomsTable.id, params.data.roomId));
+  if (!room) {
+    res.status(404).json({ error: "Room not found" });
+    return;
+  }
+  if (room.hostPlayerId !== player.id) {
+    res.status(403).json({ error: "Змінити плейлист може лише господар столу" });
+    return;
+  }
+  if (room.status === "finished") {
+    res.status(409).json({ error: "Партію вже завершено" });
+    return;
+  }
+  const checked = checkAlbumRequest(player, body.data.musicAlbumUrl, body.data.musicShared ?? false);
+  if ("error" in checked) {
+    res.status(checked.status).json({ error: checked.error });
+    return;
+  }
+  // Own columns only, so a game move saved at the same moment cannot undo the change.
+  // The shared position starts over: the host's player reports the new one.
+  const [updated] = await db
+    .update(roomsTable)
+    .set({ musicAlbum: checked.album, musicNow: null })
+    .where(eq(roomsTable.id, room.id))
+    .returning();
+  notifyRoomChanged(room.id);
+  res.json(SetRoomAlbumResponse.parse(await buildGameStatePayload(updated!)));
+});
+
 router.post("/rooms/:roomId/music", async (req, res): Promise<void> => {
   const player = await getActivePlayer(req, res);
   const params = SetRoomMusicParams.safeParse(req.params);
@@ -1751,7 +1805,7 @@ router.post("/rooms/:roomId/music", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Room not found" });
     return;
   }
-  if (!room.stateJson.musicAlbum?.shared) {
+  if (!roomAlbum(room)?.shared) {
     res.status(409).json({ error: "This room has no shared album" });
     return;
   }

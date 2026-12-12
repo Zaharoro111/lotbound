@@ -704,6 +704,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/GameState"
 
+  /rooms/{roomId}/album:
+    post:
+      operationId: setRoomAlbum
+      tags: [rooms]
+      summary: The VIP host replaces the room's music album during the match
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomAlbumInput"
+      responses:
+        "200":
+          description: Room state with the new album
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameState"
+
   /rooms/{roomId}/music:
     post:
       operationId: setRoomMusic
@@ -1919,6 +1944,17 @@ components:
         ageMs:
           type: integer
           description: Milliseconds since the host reported this position.
+
+    RoomAlbumInput:
+      type: object
+      required: [musicAlbumUrl]
+      properties:
+        musicAlbumUrl:
+          type: string
+          minLength: 1
+          maxLength: 300
+        musicShared:
+          type: boolean
 
     MusicNowInput:
       type: object

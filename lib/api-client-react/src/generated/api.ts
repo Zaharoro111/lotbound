@@ -59,6 +59,7 @@ import type {
   PlayerProfile,
   PlayerProfileUpdate,
   PurchaseResult,
+  RoomAlbumInput,
   RoomCleanupResult,
   RoomCreateInput,
   RoomJoinInput,
@@ -2899,6 +2900,79 @@ export const useSurrenderRoom = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSurrenderRoomMutationOptions(options), queryClient);
+    }
+
+export const getSetRoomAlbumUrl = (roomId: number,) => {
+
+
+
+
+  return `/api/rooms/${roomId}/album`
+}
+
+/**
+ * @summary The VIP host replaces the room's music album during the match
+ */
+export const setRoomAlbum = async (roomId: number,
+    roomAlbumInput: RoomAlbumInput, options?: Parameters<typeof customFetch>[1]): Promise<GameState> => {
+
+  return customFetch<GameState>(getSetRoomAlbumUrl(roomId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roomAlbumInput)
+  }
+);}
+
+
+
+
+
+export const getSetRoomAlbumMutationKey = () => ['setRoomAlbum'] as const;
+
+export const getSetRoomAlbumMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRoomAlbum>>, TError,SetRoomAlbumMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setRoomAlbum>>, TError,SetRoomAlbumMutationVariables, TContext> => {
+
+const mutationKey = getSetRoomAlbumMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setRoomAlbum>>, SetRoomAlbumMutationVariables> = (props) => {
+          const {roomId,data} = props ?? {};
+
+          return  setRoomAlbum(roomId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetRoomAlbumMutationResult = NonNullable<Awaited<ReturnType<typeof setRoomAlbum>>>
+    export type SetRoomAlbumMutationBody = BodyType<RoomAlbumInput>
+    export type SetRoomAlbumMutationError = ErrorType<unknown>
+    export type SetRoomAlbumMutationVariables = {roomId: number;data: BodyType<RoomAlbumInput>}
+
+    /** @summary The VIP host replaces the room's music album during the match */
+export const useSetRoomAlbum = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRoomAlbum>>, TError,SetRoomAlbumMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setRoomAlbum>>,
+        TError,
+        SetRoomAlbumMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetRoomAlbumMutationOptions(options), queryClient);
     }
 
 export const getSetRoomMusicUrl = (roomId: number,) => {

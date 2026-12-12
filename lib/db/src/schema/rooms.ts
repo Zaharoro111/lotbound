@@ -88,6 +88,13 @@ export interface StoredGameLogEntry {
   eventCard?: StoredEventCard;
 }
 
+export interface StoredMusicAlbum {
+  provider: "youtube" | "spotify" | "soundcloud";
+  id: string;
+  url: string;
+  shared?: boolean;
+}
+
 export interface StoredMusicNow {
   index: number;
   /** Seconds into the track when the host last reported. */
@@ -117,7 +124,8 @@ export interface StoredRoomState {
   /** Economy of the room's mode (missing in rooms created before modes: classic values apply). */
   rules?: { startBonus: number; jackpotShare: number };
   /** Album a VIP host attached when creating the room (players switch its tracks at the table). */
-  musicAlbum?: { provider: "youtube" | "spotify" | "soundcloud"; id: string; url: string; shared?: boolean };
+  /** Older rooms only: the album now lives in its own column (rooms.music_album). */
+  musicAlbum?: StoredMusicAlbum;
   recentEvents: StoredGameLogEntry[];
   nextLogId: number;
   nextTradeId: number;
@@ -142,6 +150,8 @@ export const roomsTable = pgTable("rooms", {
   winnerNetWorth: integer("winner_net_worth"),
   /** Shared room album: what the host is playing (kept apart from stateJson so game moves never overwrite it). */
   musicNow: jsonb("music_now").$type<StoredMusicNow>(),
+  /** Album a VIP host attached; the host can replace it during the match. */
+  musicAlbum: jsonb("music_album").$type<StoredMusicAlbum>(),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [

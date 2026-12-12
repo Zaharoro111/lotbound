@@ -74,6 +74,7 @@ export * from './playerProfile';
 export * from './playerProfileUpdate';
 export * from './purchaseResult';
 export * from './recentWinner';
+export * from './roomAlbumInput';
 export * from './roomCleanupResult';
 export * from './roomCreateInput';
 export * from './roomCreateInputRoomMode';
