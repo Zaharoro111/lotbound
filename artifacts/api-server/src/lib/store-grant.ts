@@ -15,6 +15,7 @@ export async function grantStoreItem(
   player: PlayerRow,
   item: StoreItemRow,
   payment: { method: string; amountUsd: number; amountGems: number },
+  options: { recordOrder?: boolean } = {},
 ) {
   const newGemsBase = player.gems - payment.amountGems + item.gemsReward;
   const activatesBattlePass = item.category === "battle_pass" && !player.battlePassPremium;
@@ -42,6 +43,7 @@ export async function grantStoreItem(
     })
     .where(eq(playersTable.id, player.id))
     .returning();
+  if (options.recordOrder === false) return { updatedPlayer: updatedPlayer!, order: null, activatesBattlePass };
   const [order] = await tx
     .insert(donationOrdersTable)
     .values({

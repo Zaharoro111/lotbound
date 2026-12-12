@@ -279,6 +279,9 @@ export function DonateDialog({ item, payment: given, auto, label, onClose }: {
         setPayment(p);
         if (p.status === "paid") {
           setChecking(false);
+          // The pack lands in the inventory; the app-wide watcher shows the arrival scene.
+          void qc.invalidateQueries({ queryKey: ["inventory-packs"] });
+          onClose();
           for (const key of [getGetCurrentPlayerQueryKey(), getListMyOrdersQueryKey(), getGetBattlePassQueryKey(), getListStoreItemsQueryKey(), DONATE_CONFIG_KEY]) {
             void qc.invalidateQueries({ queryKey: key });
           }

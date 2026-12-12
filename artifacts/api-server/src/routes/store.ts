@@ -129,7 +129,7 @@ router.post("/store/purchase", async (req, res): Promise<void> => {
     return;
   }
   res.json(PurchaseStoreItemResponse.parse({
-    order: serializeOrder(result.order),
+    order: serializeOrder(result.order!),
     player: serializePlayer(result.updatedPlayer),
   }));
 });

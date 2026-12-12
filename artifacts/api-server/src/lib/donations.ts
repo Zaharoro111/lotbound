@@ -1,14 +1,15 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import {
   db,
+  donationOrdersTable,
   donationPaymentsTable,
   monoJarTransactionsTable,
+  playerPacksTable,
   playersTable,
   storeItemsTable,
   type DonationPaymentRow,
 } from "@workspace/db";
 import { logger } from "./logger";
-import { grantStoreItem } from "./store-grant";
 
 /**
  * Donations through a monobank jar ("банка").
@@ -64,7 +65,12 @@ export async function creditPayment(code: string, how: { paidKop?: number; monoT
       ? await tx.select().from(playersTable).where(eq(playersTable.id, payment.playerId)).for("update")
       : [];
     if (item && player) {
-      await grantStoreItem(tx, player, item, { method: "monobank", amountUsd: item.priceUsd, amountGems: 0 });
+      // The money is recorded now; the contents wait in the inventory until the player opens the pack.
+      await tx.insert(donationOrdersTable).values({
+        playerId: player.id, username: player.username, itemId: item.id, itemName: item.name,
+        paymentMethod: "monobank", amountUsd: item.priceUsd, amountGems: 0, status: "completed",
+      });
+      await tx.insert(playerPacksTable).values({ playerId: player.id, itemId: item.id, itemName: item.name, paymentCode: payment.code });
     }
     await tx.update(donationPaymentsTable).set({
       status: "paid",

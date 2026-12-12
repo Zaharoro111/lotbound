@@ -17,6 +17,7 @@ const loadGame = () => import('@/pages/game');
 const Game = lazy(loadGame);
 const Leaderboard = lazy(() => import('@/pages/leaderboard'));
 const Store = lazy(() => import('@/pages/store'));
+const Inventory = lazy(() => import('@/pages/inventory'));
 const Settings = lazy(() => import('@/pages/settings'));
 const Admin = lazy(() => import('@/pages/admin'));
 const Clans = lazy(() => import('@/pages/clans'));
@@ -54,6 +55,7 @@ function Router() {
           <Route path="/game/:roomId" component={Game} />
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/store" component={Store} />
+          <Route path="/inventory" component={Inventory} />
           <Route path="/battle-pass" component={BattlePass} />
           <Route path="/clans" component={Clans} />
           <Route path="/temple" component={Temple} />

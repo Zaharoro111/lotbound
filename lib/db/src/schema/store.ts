@@ -69,3 +69,15 @@ export const monoJarTransactionsTable = pgTable("mono_jar_transactions", {
 });
 
 export type DonationPaymentRow = typeof donationPaymentsTable.$inferSelect;
+
+/** A paid pack waiting in the player's inventory: its contents are given when the player opens it. */
+export const playerPacksTable = pgTable("player_packs", {
+  id: serial("id").primaryKey(),
+  playerId: integer("player_id").notNull().references(() => playersTable.id, { onDelete: "cascade" }),
+  itemId: integer("item_id").notNull().references(() => storeItemsTable.id),
+  itemName: text("item_name").notNull(),
+  source: text("source").notNull().default("monobank"),
+  paymentCode: text("payment_code"),
+  openedAt: timestamp("opened_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

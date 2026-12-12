@@ -1,7 +1,8 @@
 import { Suspense, lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MusicToggle } from "@/components/winter-decor";
 import { Link, useLocation } from "wouter";
-import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Church, Languages, AlertTriangle, RotateCcw } from "lucide-react";
+import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Church, Languages, AlertTriangle, RotateCcw, Backpack } from "lucide-react";
+import { InventoryBadge, PackWatcher } from "@/components/packs";
 import { useGetCurrentPlayer } from "@workspace/api-client-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n-context";
@@ -97,6 +98,7 @@ export function Shell({ children }: { children: ReactNode }) {
     { href: "/", label: t("nav_lobby"), icon: LayoutGrid },
     { href: "/leaderboard", label: t("nav_leaderboard"), icon: Trophy },
     { href: "/store", label: t("nav_store"), icon: ShoppingBag },
+    { href: "/inventory", label: t("nav_inventory"), icon: Backpack },
     { href: "/battle-pass", label: t("nav_battle_pass"), icon: Ticket },
     { href: "/clans", label: t("nav_clans"), icon: Users },
     { href: "/temple", label: t("nav_temple"), icon: Church },
@@ -125,6 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ms-auto shrink-0 flex items-center gap-2">
+            <InventoryBadge />
             {me && (
               <div className="hidden sm:flex items-center gap-1 rounded-full border border-border bg-card/70 ps-1 pe-3 py-1 text-sm tabular" title={`${me.coins.toLocaleString()} · ${me.gems.toLocaleString()}`}>
                 <span className="flex items-center gap-1.5 px-2"><Coins className="h-4 w-4 text-primary" /><span data-testid="text-coins" className="hidden 2xl:inline">{me.coins.toLocaleString()}</span><span className="2xl:hidden">{compactNumber(me.coins)}</span></span>
@@ -164,11 +167,12 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       {!isGame && <AnnouncementBanner />}
       <main className={cn("flex-1", isGame ? "pb-3" : "pb-20 lg:pb-0")}>{children}</main>
+      <PackWatcher />
       {!isGame && <GlobalChat />}
       {!isGame && <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur grid" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
         {nav.map((n) => (
-          <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold", active(n.href) ? "text-primary" : "text-muted-foreground")}>
-            <n.icon className="h-5 w-5" />{n.label}
+          <Link key={n.href} href={n.href} className={cn("flex min-w-0 flex-col items-center gap-1 py-2.5 font-semibold", nav.length > 8 ? "text-[9px]" : "text-[10px]", active(n.href) ? "text-primary" : "text-muted-foreground")}>
+            <n.icon className="h-5 w-5 shrink-0" /><span className="block max-w-full truncate px-0.5">{n.label}</span>
           </Link>
         ))}
       </nav>}
