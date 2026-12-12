@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { leaderPhoto, leaderQid } from "@/lib/leaders";
 import catCredits from "@/lib/cat-credits.json";
+import { GachiAvatar } from "@/components/gachi-avatar";
 
 const BACKGROUNDS = ["#14293A", "#332044", "#173B35", "#483020", "#26315B", "#4B2634", "#234A54", "#3D3D26"];
 const ASSETS = import.meta.env.BASE_URL;
@@ -59,34 +60,7 @@ export function AvatarArtwork({ slug, className }: { slug: string; className?: s
   }
 
   if (slug.startsWith("avatar_gachi_")) {
-    const accent = GACHI_COLORS[number % GACHI_COLORS.length];
-    const shirt = GACHI_COLORS[(number + 3) % GACHI_COLORS.length];
-    const glasses = number % 2 === 0;
-    return (
-      <svg viewBox="0 0 64 64" className={cn("block h-full w-full", className)} role="img" aria-label={`Original non-explicit gachi-inspired icon ${number + 1}`}>
-        <circle cx="32" cy="32" r="31" fill={background} />
-        <path d="M9 38q3-11 14-12l9 5 9-5q11 1 14 12l-7 7-9-6-7 7-7-7-9 6z" fill={accent} stroke="#181922" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M23 17q0-10 9-10t9 10v6q-1 8-9 8t-9-8z" fill="#EAB68D" stroke="#181922" strokeWidth="2" />
-        <path d="M22 17q2-11 11-11 9 0 11 10-7-4-11-4-6 4-11 5z" fill="#27252D" />
-        {glasses ? (
-          <g fill="#24242A" stroke="#F4E6C8" strokeWidth="1">
-            <rect x="22" y="17" width="9" height="6" rx="2" />
-            <rect x="33" y="17" width="9" height="6" rx="2" />
-            <path d="M31 19h2" />
-          </g>
-        ) : (
-          <g fill="#22232B">
-            <circle cx="27" cy="20" r="1.6" />
-            <circle cx="37" cy="20" r="1.6" />
-          </g>
-        )}
-        <path d="M28 27q4 3 8 0" fill="none" stroke="#7D3D3D" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M24 37 32 44l8-7-3 15h-10z" fill={shirt} stroke="#171923" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M7 51q25-9 50 0v13H7z" fill="#101824" opacity=".72" />
-        <circle cx="49" cy="15" r="5" fill={accent} stroke="#181922" strokeWidth="1.5" />
-        <path d="M47 15h4m-2-2v4" stroke="#171923" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-    );
+    return <GachiAvatar index={number} className={className} />;
   }
 
   if (slug.startsWith("avatar_glyph_")) {
