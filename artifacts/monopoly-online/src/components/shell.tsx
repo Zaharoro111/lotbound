@@ -47,6 +47,8 @@ function compactNumber(n: number): string {
  * coins, language and profile controls. Measured, not guessed from the window width, so it
  * also holds with more items (admins), longer translations or browser zoom.
  */
+const UNCOMPACT_MARGIN = 32;
+
 function useCompactNav(items: number, lang: string) {
   const navRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
@@ -67,7 +69,10 @@ function useCompactNav(items: number, lang: string) {
       if (!compact) {
         fullWidth.current = nav.scrollWidth;
         if (nav.scrollWidth > available + 1) setCompact(true);
-      } else if (fullWidth.current && fullWidth.current <= available) {
+      } else if (fullWidth.current && fullWidth.current + UNCOMPACT_MARGIN <= available) {
+        // The compact menu has smaller gaps and margin, so it gets a little wider room. Without
+        // this margin, widths in that gap flipped labels on and off on every frame, and the
+        // endless re-rendering kept lazily loaded pages from ever showing.
         setCompact(false);
       }
     };
