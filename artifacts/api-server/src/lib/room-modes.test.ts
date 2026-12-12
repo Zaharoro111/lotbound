@@ -18,9 +18,9 @@ describe("room modes", () => {
     const monday = new Date("2026-12-07T12:00:00Z");
     const open = (level: number) =>
       (Object.keys(MODE_RULES) as (keyof typeof MODE_RULES)[]).filter((m) => modeAvailability(m, player(level), monday).available);
-    assert.deepEqual(open(1), ["classic"]);
-    assert.deepEqual(open(2), ["classic", "blitz"]);
-    assert.equal(open(6).length, 6, "every level mode is open at 6; Property Draw waits for the weekend");
+    assert.deepEqual(open(1), ["classic", "quick"]);
+    assert.deepEqual(open(2), ["classic", "quick", "blitz"]);
+    assert.equal(open(6).length, 7, "every level mode is open at 6; Property Draw waits for the weekend");
   });
 
   test("Property Draw is a weekend mode, except for staff", () => {

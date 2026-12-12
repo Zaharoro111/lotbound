@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<RoomModeId, ComponentType<{ className?: string }>> = {
   classic: Dices,
+  quick: Timer,
   blitz: Zap,
   high_stakes: Crown,
   crisis: TrendingDown,

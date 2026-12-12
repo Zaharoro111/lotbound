@@ -1323,6 +1323,16 @@ export function advanceTurn(state: StoredRoomState): void {
       nextIdx = (nextIdx + 1) % state.players.length;
     }
 
+    // Back at the first seat: a new round starts. A mode with a round limit ends here.
+    if (nextIdx <= currentIdx && state.roundNumber !== undefined) {
+      state.roundNumber += 1;
+      const limit = state.rules?.roundLimit;
+      if (limit && state.roundNumber > limit) {
+        finishOnRoundLimit(state, limit);
+        return;
+      }
+    }
+
     const nextPlayer = state.players[nextIdx];
     state.currentTurnGamePlayerId = nextPlayer.id;
     state.turnNumber += 1;
@@ -1343,6 +1353,19 @@ export function advanceTurn(state: StoredRoomState): void {
     break;
   }
   state.turnStartedAt = new Date().toISOString();
+}
+
+/** The last round is over: the player with the largest net worth wins. */
+export function finishOnRoundLimit(state: StoredRoomState, limit: number): void {
+  const alive = state.players.filter((p) => !p.isBankrupt);
+  if (alive.length === 0) return;
+  const best = alive.reduce((a, b) => (calculateNetWorth(state, b) > calculateNetWorth(state, a) ? b : a));
+  state.roundNumber = limit;
+  state.winnerGamePlayerId = best.id;
+  state.turnPhase = "finished";
+  state.activeAuction = null;
+  delete state.pendingEventCardChoice;
+  addLog(state, "system", `Минуло ${limit} кіл — партію завершено. Перемагає ${best.username} з найбільшим капіталом.`);
 }
 
 /** Time a bot waits before moving: long enough for the previous token's walk to finish on screen. */

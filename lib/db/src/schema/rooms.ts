@@ -122,7 +122,9 @@ export interface StoredRoomState {
   /** Set for a weekly tournament match against strong bots; the prize is paid once per player per week. */
   tournament?: { week: string; prize: number };
   /** Economy of the room's mode (missing in rooms created before modes: classic values apply). */
-  rules?: { startBonus: number; jackpotShare: number };
+  rules?: { startBonus: number; jackpotShare: number; roundLimit?: number };
+  /** Counts full circles of the table (starts at 1); a mode with a round limit ends after it. */
+  roundNumber?: number;
   /** Album a VIP host attached when creating the room (players switch its tracks at the table). */
   /** Older rooms only: the album now lives in its own column (rooms.music_album). */
   musicAlbum?: StoredMusicAlbum;

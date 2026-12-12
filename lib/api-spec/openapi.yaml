@@ -1847,7 +1847,7 @@ components:
           type: boolean
         roomMode:
           type: string
-          enum: [classic, blitz, high_stakes, crisis, fortune, jackpot_fever, property_gamble]
+          enum: [classic, quick, blitz, high_stakes, crisis, fortune, jackpot_fever, property_gamble]
         startingCash:
           type: integer
         creditLimit:
@@ -1887,7 +1887,7 @@ components:
           type: boolean
         roomMode:
           type: string
-          enum: [classic, blitz, high_stakes, crisis, fortune, jackpot_fever, property_gamble]
+          enum: [classic, quick, blitz, high_stakes, crisis, fortune, jackpot_fever, property_gamble]
         startingCash:
           type: integer
           minimum: 100000
@@ -2261,6 +2261,12 @@ components:
             type: integer
         turnNumber:
           type: integer
+        roundNumber:
+          type: ["integer", "null"]
+          description: Current round of a match that counts rounds (null in older rooms).
+        roundLimit:
+          type: ["integer", "null"]
+          description: The match ends after this round (quick games); null when there is no limit.
         turnStartedAt:
           type: string
           format: date-time

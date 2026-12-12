@@ -27,6 +27,16 @@ export interface GameState {
   turnPhase: GameStateTurnPhase;
   lastDice: number[];
   turnNumber: number;
+  /**
+     * Current round of a match that counts rounds (null in older rooms).
+     * @nullable
+     */
+  roundNumber?: number | null;
+  /**
+     * The match ends after this round (quick games); null when there is no limit.
+     * @nullable
+     */
+  roundLimit?: number | null;
   turnStartedAt: Date;
   /** When the match began (falls back to room creation for old rooms). */
   matchStartedAt?: Date;

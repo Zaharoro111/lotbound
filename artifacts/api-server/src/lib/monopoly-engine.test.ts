@@ -823,3 +823,31 @@ describe("tournament bots", () => {
   });
 });
 
+
+describe("round limit (quick games)", () => {
+  test("rounds count at the first seat and the richest player wins after the last one", () => {
+    const s = game([player(1), player(2, { cash: 3_000_000 }), player(3)]);
+    s.rules = { startBonus: 200_000, jackpotShare: 0.1, roundLimit: 2 };
+    s.roundNumber = 1;
+    advanceTurn(s); // P2
+    advanceTurn(s); // P3
+    assert.equal(s.roundNumber, 1);
+    advanceTurn(s); // back to P1: round 2
+    assert.equal(s.roundNumber, 2);
+    assert.equal(s.currentTurnGamePlayerId, 1);
+    advanceTurn(s);
+    advanceTurn(s);
+    assert.notEqual(s.turnPhase, "finished");
+    advanceTurn(s); // round 2 is over
+    assert.equal(s.turnPhase, "finished");
+    assert.equal(s.winnerGamePlayerId, 2);
+    assert.equal(s.roundNumber, 2);
+  });
+
+  test("rooms without a round counter play on", () => {
+    const s = game();
+    s.rules = { startBonus: 200_000, jackpotShare: 0.1, roundLimit: 1 };
+    for (let i = 0; i < 6; i++) advanceTurn(s);
+    assert.notEqual(s.turnPhase, "finished");
+  });
+});

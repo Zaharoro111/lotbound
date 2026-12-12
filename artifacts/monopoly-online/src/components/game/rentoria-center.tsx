@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { DiceFace, TurnCountdown } from "@/components/game/game-controls";
 import { useActions } from "@/components/game/use-game-actions";
 
+const ROUND_WORD = { uk: "Коло", ru: "Круг", en: "Round" } as const;
+
 /**
  * Exact Rentoria interior layout:
  * Left 63%: Dark slate live game feed + chat box with bottom message input
@@ -26,7 +28,7 @@ export function RentoriaCenter({
   roomId: number;
   onOpenTradeWith: (targetGamePlayerId: number) => void;
 }) {
-  const { t, title } = useI18n();
+  const { t, title, lang } = useI18n();
   const { data: me } = useGetCurrentPlayer();
   const a = useActions(roomId);
   const [chatText, setChatText] = useState("");
@@ -230,7 +232,13 @@ export function RentoriaCenter({
         <div className="flex items-center justify-between gap-2 pb-0.5 sm:justify-center sm:gap-3 sm:pb-1.5" data-testid="dice-result">
           <div className="text-center">
             <div className="text-[10px] uppercase tracking-widest text-[#788FA6] font-bold">
-              {t("turn")} {g.turnNumber}
+              {g.roundLimit && g.roundNumber ? (
+                <span className={g.roundLimit - g.roundNumber < 3 ? "text-[#F5C518]" : undefined} data-testid="round-counter">
+                  {ROUND_WORD[lang === "uk" || lang === "ru" ? lang : "en"]} {g.roundNumber}/{g.roundLimit}
+                </span>
+              ) : (
+                <>{t("turn")} {g.turnNumber}</>
+              )}
             </div>
             <div className="hidden sm:block text-[10px] text-[#94A9C0] mt-0.5">{t("dice")}</div>
           </div>

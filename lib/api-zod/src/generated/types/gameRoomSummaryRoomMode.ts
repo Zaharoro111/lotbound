@@ -11,6 +11,7 @@ export type GameRoomSummaryRoomMode = typeof GameRoomSummaryRoomMode[keyof typeo
 
 export const GameRoomSummaryRoomMode = {
   classic: 'classic',
+  quick: 'quick',
   blitz: 'blitz',
   high_stakes: 'high_stakes',
   crisis: 'crisis',

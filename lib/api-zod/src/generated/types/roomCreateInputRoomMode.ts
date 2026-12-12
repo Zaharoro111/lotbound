@@ -11,6 +11,7 @@ export type RoomCreateInputRoomMode = typeof RoomCreateInputRoomMode[keyof typeo
 
 export const RoomCreateInputRoomMode = {
   classic: 'classic',
+  quick: 'quick',
   blitz: 'blitz',
   high_stakes: 'high_stakes',
   crisis: 'crisis',

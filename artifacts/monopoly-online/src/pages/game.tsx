@@ -4,6 +4,7 @@ import { RoomSettingsMenu } from "@/components/game/room-settings-menu";
 import { ShareInvite } from "@/components/share-invite";
 import { Link, useParams } from "wouter";
 import { AnimatePresence } from "framer-motion";
+import { Coach, COACH_GAMES } from "@/components/game/coach";
 import { ArrowLeft, Building2, Dices, EyeOff, Gavel, Handshake, Landmark, Play, ShoppingCart, Skull, SkipForward, SlidersHorizontal, Timer, Volume2, VolumeX } from "lucide-react";
 import { useGetRoomState, getGetRoomStateQueryKey, useGetCurrentPlayer, type GameState } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -121,6 +122,12 @@ export default function Game() {
     landed.ownerPlayerId == null;
   const canCasinoBet = myTurn && !tokenMoving && g.turnPhase === "action" && landed?.type === "casino";
   const pendingCharge = myTurn && !tokenMoving ? g.pendingCharge : null;
+  const ownsColorGroup = !!mine && g.board.some((tile) => {
+    if (tile.type !== "property" || tile.ownerPlayerId !== mine.id) return false;
+    const group = g.board.filter((x) => x.type === "property" && x.colorGroup === tile.colorGroup);
+    return group.every((x) => x.ownerPlayerId === mine.id && !x.isMortgaged);
+  });
+  const coachOn = !!mine && !mine.isBankrupt && g.room.status === "playing" && (me?.gamesPlayed ?? 0) < COACH_GAMES;
 
   const selectedTile = selectedTileIdx != null ? g.board[selectedTileIdx] : null;
   const pendingTradesForMe = g.pendingTrades.filter(
@@ -380,6 +387,18 @@ export default function Game() {
           )}
         </div>
       </div>
+
+      <Coach
+        enabled={coachOn}
+        roundLimit={g.roundLimit ?? null}
+        conditions={{
+          quick: !!g.roundLimit && g.turnPhase !== "finished",
+          roll: myTurn && !tokenMoving && g.turnPhase === "roll",
+          buy: canBuy,
+          rent: !!pendingCharge && pendingCharge.type !== "tax",
+          group: ownsColorGroup && myTurn && !tokenMoving,
+        }}
+      />
 
       {g.activeAuction && <div className="mb-2">
         <AnimatePresence>

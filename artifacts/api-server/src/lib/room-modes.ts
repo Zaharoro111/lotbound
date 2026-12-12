@@ -5,7 +5,7 @@ import type { StoredBoardTile } from "@workspace/db";
  * player's level; Property Draw is a weekend event (Saturday and Sunday, Kyiv time).
  * Staff can create any mode at any time.
  */
-export const ROOM_MODES = ["classic", "blitz", "high_stakes", "crisis", "fortune", "jackpot_fever", "property_gamble"] as const;
+export const ROOM_MODES = ["classic", "quick", "blitz", "high_stakes", "crisis", "fortune", "jackpot_fever", "property_gamble"] as const;
 export type RoomMode = (typeof ROOM_MODES)[number];
 
 export interface ModeRules {
@@ -23,7 +23,11 @@ export interface ModeRules {
   houseCostMultiplier: number;
   /** Share of every rent that goes into the jackpot (only on boards with a jackpot tile). */
   jackpotShare: number;
+  /** The match ends after this many rounds; the richest player wins. */
+  roundLimit?: number;
 }
+
+export const QUICK_ROUND_LIMIT = 20;
 
 const BASE: Omit<ModeRules, "minLevel" | "rankedAllowed"> = {
   startingCash: 2_000_000,
@@ -38,6 +42,8 @@ const BASE: Omit<ModeRules, "minLevel" | "rankedAllowed"> = {
 
 export const MODE_RULES: Record<RoomMode, ModeRules> = {
   classic: { ...BASE, minLevel: 1, rankedAllowed: true },
+  // A short first game: about 10-15 minutes, then the richest player wins.
+  quick: { ...BASE, minLevel: 1, rankedAllowed: false, startingCash: 1_500_000, startBonus: 300_000, rentMultiplier: 1.5, houseCostMultiplier: 0.75, roundLimit: QUICK_ROUND_LIMIT },
   blitz: { ...BASE, minLevel: 2, rankedAllowed: true, startingCash: 1_500_000, turnTimerSec: 30, startBonus: 300_000, rentMultiplier: 1.5, houseCostMultiplier: 0.75 },
   high_stakes: { ...BASE, minLevel: 3, rankedAllowed: true, startingCash: 5_000_000, creditLimit: 3_000_000, startBonus: 400_000, priceMultiplier: 2, rentMultiplier: 2, houseCostMultiplier: 2 },
   crisis: { ...BASE, minLevel: 4, rankedAllowed: true, startingCash: 1_000_000, creditLimit: 2_000_000, startBonus: 100_000, priceMultiplier: 0.7, rentMultiplier: 0.7, houseCostMultiplier: 0.6 },

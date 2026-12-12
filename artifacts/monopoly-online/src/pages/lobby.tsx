@@ -75,7 +75,7 @@ export default function Lobby() {
 
   const quickPlay = () => {
     createRoom.mutate(
-      { data: { name: `${me?.username ?? "Quick"} vs Bots`, maxPlayers: 4, botCount: 3, isRanked: false, startingCash: 2000000, creditLimit: 1000000, turnTimerSec: 45 } },
+      { data: { name: `${me?.username ?? "Quick"} vs Bots`, maxPlayers: 3, botCount: 2, isRanked: false, roomMode: "quick" } },
       {
         onSuccess: (g) => startRoom.mutate({ roomId: g.room.id }, { onSettled: () => nav(`/game/${g.room.id}`) }),
         onError: (e) => toast({ title: errMsg(e), variant: "destructive" }),

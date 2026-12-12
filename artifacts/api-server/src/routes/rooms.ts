@@ -216,6 +216,8 @@ async function buildGameStatePayload(room: RoomRow) {
       : null,
     lastDice: state.lastDice,
     turnNumber: state.turnNumber,
+    roundNumber: state.roundNumber ?? null,
+    roundLimit: state.rules?.roundLimit ?? null,
     turnStartedAt: state.turnStartedAt ?? room.createdAt.toISOString(),
     // For the end-of-match summary.
     matchStartedAt: state.matchStartedAt ?? room.createdAt.toISOString(),
@@ -646,7 +648,12 @@ router.post("/rooms", async (req, res): Promise<void> => {
   const initialState: StoredRoomState = {
     players,
     board: roomMode === "property_gamble" ? createPropertyGambleBoard() : applyModeToBoard(roomMode, createInitialBoard()),
-    rules: { startBonus: modeRules.startBonus, jackpotShare: modeRules.jackpotShare },
+    rules: {
+      startBonus: modeRules.startBonus,
+      jackpotShare: modeRules.jackpotShare,
+      ...(modeRules.roundLimit ? { roundLimit: modeRules.roundLimit } : {}),
+    },
+    roundNumber: 1,
     jackpotPool: 0,
     currentTurnGamePlayerId: 1,
     turnPhase: autoStart ? "roll" : "waiting",
