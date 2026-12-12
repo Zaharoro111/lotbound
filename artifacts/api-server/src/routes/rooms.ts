@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { parseMusicAlbumUrl, type MusicAlbum } from "../lib/music-album";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import {
   db,
@@ -183,6 +184,7 @@ async function buildGameStatePayload(room: RoomRow) {
     matchStartedAt: state.matchStartedAt ?? room.createdAt.toISOString(),
     finishedAt: room.finishedAt ? room.finishedAt.toISOString() : null,
     winnerNetWorth: room.winnerNetWorth ?? null,
+    musicAlbum: state.musicAlbum ?? null,
     pendingCharge: charge && currentPlayer
       ? {
           ...charge,
@@ -505,7 +507,20 @@ router.post("/rooms", async (req, res): Promise<void> => {
     isRanked = true,
     roomMode = "classic",
     botCount = 0,
+    musicAlbumUrl,
   } = parsed.data;
+  let musicAlbum: MusicAlbum | undefined;
+  if (musicAlbumUrl?.trim()) {
+    if (!hasActiveVip(player)) {
+      res.status(403).json({ error: "Музичний альбом у кімнаті доступний лише з VIP" });
+      return;
+    }
+    musicAlbum = parseMusicAlbumUrl(musicAlbumUrl) ?? undefined;
+    if (!musicAlbum) {
+      res.status(400).json({ error: "Посилання на альбом не підходить: потрібен плейлист YouTube / YouTube Music, альбом чи плейлист Spotify або сет SoundCloud" });
+      return;
+    }
+  }
   const modeRules = MODE_RULES[roomMode];
   const access = modeAvailability(roomMode, player);
   if (!access.available) {
@@ -612,6 +627,7 @@ router.post("/rooms", async (req, res): Promise<void> => {
     ],
     nextLogId: 2,
     nextTradeId: 1,
+    ...(musicAlbum ? { musicAlbum } : {}),
   };
 
   const [created] = await db

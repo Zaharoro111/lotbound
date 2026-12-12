@@ -60,6 +60,8 @@ export * from './listClansParams';
 export * from './loanActionInput';
 export * from './lobbyOverview';
 export * from './moderationLog';
+export * from './musicAlbum';
+export * from './musicAlbumProvider';
 export * from './nextRollInput';
 export * from './pendingCharge';
 export * from './pendingChargeType';

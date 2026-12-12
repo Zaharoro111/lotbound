@@ -108,6 +108,8 @@ export interface StoredRoomState {
   tournament?: { week: string; prize: number };
   /** Economy of the room's mode (missing in rooms created before modes: classic values apply). */
   rules?: { startBonus: number; jackpotShare: number };
+  /** Album a VIP host attached when creating the room (players switch its tracks at the table). */
+  musicAlbum?: { provider: "youtube" | "spotify" | "soundcloud"; id: string; url: string };
   recentEvents: StoredGameLogEntry[];
   nextLogId: number;
   nextTradeId: number;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AlbumPlayer } from "@/components/album-player";
 import { Link, useParams } from "wouter";
 import { AnimatePresence } from "framer-motion";
 import { ArrowLeft, Building2, Dices, EyeOff, Gavel, Handshake, Landmark, Play, ShoppingCart, Skull, SkipForward, SlidersHorizontal, Timer, Volume2, VolumeX } from "lucide-react";
@@ -125,6 +126,7 @@ export default function Game() {
 
   return (
     <div className="mx-auto max-w-[1460px] px-2 sm:px-4 py-3">
+      {g.musicAlbum && <AlbumPlayer album={g.musicAlbum} />}
       {/* Rentoria-style Top Action Strip right above the board */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 mb-2.5">
         <div className="flex w-full sm:w-auto sm:flex-1 items-center gap-2.5 min-w-0">

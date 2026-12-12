@@ -42,4 +42,9 @@ export interface RoomCreateInput {
      * @maximum 6
      */
   botCount?: number;
+  /**
+     * VIP only. Link to a YouTube / YouTube Music playlist, a Spotify album or playlist, or a SoundCloud set.
+     * @maxLength 300
+     */
+  musicAlbumUrl?: string;
 }

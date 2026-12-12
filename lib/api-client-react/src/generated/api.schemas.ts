@@ -467,6 +467,26 @@ export interface RoomCreateInput {
      * @maximum 6
      */
   botCount?: number;
+  /**
+     * VIP only. Link to a YouTube / YouTube Music playlist, a Spotify album or playlist, or a SoundCloud set.
+     * @maxLength 300
+     */
+  musicAlbumUrl?: string;
+}
+
+export type MusicAlbumProvider = typeof MusicAlbumProvider[keyof typeof MusicAlbumProvider];
+
+
+export const MusicAlbumProvider = {
+  youtube: 'youtube',
+  spotify: 'spotify',
+  soundcloud: 'soundcloud',
+} as const;
+
+export interface MusicAlbum {
+  provider: MusicAlbumProvider;
+  id: string;
+  url: string;
 }
 
 export interface RoomJoinInput {
@@ -688,6 +708,8 @@ export interface GameState {
      * @nullable
      */
   winnerNetWorth?: number | null;
+  /** Album the VIP host attached to the room, or null. */
+  musicAlbum?: MusicAlbum | null;
   pendingCharge: PendingCharge | null;
   /** @minimum 0 */
   jackpotPool: number;

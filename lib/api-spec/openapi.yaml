@@ -1835,6 +1835,22 @@ components:
           type: integer
           minimum: 0
           maximum: 6
+        musicAlbumUrl:
+          type: string
+          maxLength: 300
+          description: VIP only. Link to a YouTube / YouTube Music playlist, a Spotify album or playlist, or a SoundCloud set.
+
+    MusicAlbum:
+      type: object
+      required: [provider, id, url]
+      properties:
+        provider:
+          type: string
+          enum: [youtube, spotify, soundcloud]
+        id:
+          type: string
+        url:
+          type: string
 
     RoomJoinInput:
       type: object
@@ -2140,6 +2156,11 @@ components:
         winnerNetWorth:
           type: ["integer", "null"]
           description: The winner's final capital (cash + assets - debt), or null while running.
+        musicAlbum:
+          description: Album the VIP host attached to the room, or null.
+          oneOf:
+            - $ref: "#/components/schemas/MusicAlbum"
+            - type: "null"
         pendingCharge:
           oneOf:
             - $ref: "#/components/schemas/PendingCharge"

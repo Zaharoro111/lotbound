@@ -75,6 +75,8 @@ let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
 let timer: number | null = null;
 let playing = false;
+// While a room's own album is playing, the winter tune stays quiet.
+let suppressed = false;
 
 function bell(f: number, t: number, len: number, gain: number) {
   const c = ctx!, o = out!;
@@ -154,7 +156,7 @@ function schedule() {
 export function startWinterMusic(): boolean {
   if (typeof window === "undefined") return false;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return false;
+  if (!Ctor || suppressed) return false;
   if (!ctx) {
     ctx = new Ctor();
     out = ctx.createGain();
@@ -176,6 +178,12 @@ export function stopWinterMusic() {
   playing = false;
   if (timer !== null) { window.clearInterval(timer); timer = null; }
   if (ctx && out) out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
+}
+
+/** Silences the winter tune while another player (the room album) is open; it resumes on the next click. */
+export function suppressWinterMusic(on: boolean) {
+  suppressed = on;
+  if (on) stopWinterMusic();
 }
 
 export const isWinterMusicRunning = () => playing && ctx?.state === "running";

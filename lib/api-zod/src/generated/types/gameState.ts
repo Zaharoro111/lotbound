@@ -12,6 +12,7 @@ import type { GameLogEntry } from './gameLogEntry';
 import type { GamePlayer } from './gamePlayer';
 import type { GameRoomSummary } from './gameRoomSummary';
 import type { GameStateTurnPhase } from './gameStateTurnPhase';
+import type { MusicAlbum } from './musicAlbum';
 import type { PendingCharge } from './pendingCharge';
 import type { PendingEventCardChoice } from './pendingEventCardChoice';
 import type { TradeOffer } from './tradeOffer';
@@ -38,6 +39,8 @@ export interface GameState {
      * @nullable
      */
   winnerNetWorth?: number | null;
+  /** Album the VIP host attached to the room, or null. */
+  musicAlbum?: MusicAlbum | null;
   pendingCharge: PendingCharge | null;
   /** @minimum 0 */
   jackpotPool: number;

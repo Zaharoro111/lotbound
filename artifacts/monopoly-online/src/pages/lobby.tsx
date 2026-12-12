@@ -2,7 +2,8 @@ import { useState } from "react";
 import { WinterDecor } from "@/components/winter-decor";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bot, Coins, Crown, Lock, Plus, Swords, Timer, Users, Zap, Landmark, Activity, Dices, Trash2 } from "lucide-react";
+import { Bot, Coins, Crown, Disc3, Lock, Plus, Swords, Timer, Users, Zap, Landmark, Activity, Dices, Trash2 } from "lucide-react";
+import type { Lang } from "@/lib/i18n";
 import {
   useGetLobbyOverview, getGetLobbyOverviewQueryKey, useListRooms, useCreateRoom, useJoinRoom, useStartRoom, useGetCurrentPlayer,
   useDeleteRoom, useCleanupFinishedRooms,
@@ -258,8 +259,17 @@ export default function Lobby() {
   );
 }
 
+const ALBUM_TX: Record<Lang, { label: string; placeholder: string; hint: string; locked: string }> = {
+  uk: { label: "Музичний альбом кімнати", placeholder: "Посилання на плейлист YouTube, альбом Spotify або сет SoundCloud", hint: "За столом кожен гравець зможе ввімкнути альбом і перемикати треки. Можна залишити порожнім.", locked: "Свій альбом у кімнаті — можливість VIP." },
+  ru: { label: "Музыкальный альбом комнаты", placeholder: "Ссылка на плейлист YouTube, альбом Spotify или сет SoundCloud", hint: "За столом каждый игрок сможет включить альбом и переключать треки. Можно оставить пустым.", locked: "Свой альбом в комнате — возможность VIP." },
+  en: { label: "Room music album", placeholder: "Link to a YouTube playlist, Spotify album or SoundCloud set", hint: "At the table every player can play the album and switch tracks. Optional.", locked: "Your own album in the room is a VIP feature." },
+  he: { label: "אלבום מוזיקה לחדר", placeholder: "קישור לפלייליסט YouTube, אלבום Spotify או סט SoundCloud", hint: "ליד השולחן כל שחקן יוכל להפעיל את האלבום ולהחליף רצועות. לא חובה.", locked: "אלבום משלך בחדר — אפשרות VIP." },
+  ka: { label: "ოთახის მუსიკალური ალბომი", placeholder: "YouTube-ის პლეილისტის, Spotify-ის ალბომის ან SoundCloud-ის სეტის ბმული", hint: "მაგიდასთან ყველა მოთამაშე შეძლებს ალბომის ჩართვას და ტრეკების გადართვას. არასავალდებულოა.", locked: "საკუთარი ალბომი ოთახში — VIP შესაძლებლობაა." },
+  "es-MX": { label: "Álbum musical de la sala", placeholder: "Enlace a una playlist de YouTube, álbum de Spotify o set de SoundCloud", hint: "En la mesa cada jugador podrá poner el álbum y cambiar de pista. Opcional.", locked: "Tu propio álbum en la sala es una función VIP." },
+};
+
 function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: boolean; isVip: boolean; onOpenChange: (v: boolean) => void; onCreated: (id: number) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { toast } = useToast();
   const qc = useQueryClient();
   const create = useCreateRoom();
@@ -274,7 +284,9 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
     creditLimit: number;
     turnTimerSec: number;
     botCount: number;
-  }>({ name: "", maxPlayers: 4, isPrivate: false, password: "", isRanked: true, roomMode: "classic", startingCash: 2000000, creditLimit: 1000000, turnTimerSec: 60, botCount: 0 });
+    musicAlbumUrl: string;
+  }>({ name: "", maxPlayers: 4, isPrivate: false, password: "", isRanked: true, roomMode: "classic", startingCash: 2000000, creditLimit: 1000000, turnTimerSec: 60, botCount: 0, musicAlbumUrl: "" });
+  const atx = ALBUM_TX[lang] ?? ALBUM_TX.en;
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
   const modes = useRoomModes(open);
   const modeInfo = modes.data?.modes.find((m) => m.id === f.roomMode);
@@ -297,7 +309,7 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
       toast({ title: t("vip_custom_room_hint"), variant: "destructive" });
       return;
     }
-    create.mutate({ data: { ...f, name: f.name.trim(), password: f.isPrivate ? f.password : undefined, botCount: Math.min(f.botCount, f.maxPlayers - 1) } }, {
+    create.mutate({ data: { ...f, name: f.name.trim(), password: f.isPrivate ? f.password : undefined, botCount: Math.min(f.botCount, f.maxPlayers - 1), musicAlbumUrl: isVip && f.musicAlbumUrl.trim() ? f.musicAlbumUrl.trim() : undefined } }, {
       onSuccess: (g) => { qc.invalidateQueries({ queryKey: getListRoomsQueryKey() }); onOpenChange(false); onCreated(g.room.id); },
       onError: (e) => toast({ title: errMsg(e), variant: "destructive" }),
     });
@@ -351,6 +363,11 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
             <label className="panel p-3 flex items-center justify-between text-sm font-semibold">{t("private")}<Switch checked={f.isPrivate} onCheckedChange={(v) => set("isPrivate", v)} data-testid="switch-private" /></label>
           </div>
           {f.isPrivate && <Input type="password" placeholder={t("password")} value={f.password} onChange={(e) => set("password", e.target.value)} data-testid="input-create-password" />}
+          <div className={cn("panel p-3", !isVip && "opacity-60")}>
+            <Label className="flex items-center gap-2"><Disc3 className="h-4 w-4 text-primary" />{atx.label}<span className="ms-auto rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">VIP</span></Label>
+            <Input className="mt-2" type="url" inputMode="url" maxLength={300} disabled={!isVip} placeholder={atx.placeholder} value={f.musicAlbumUrl} onChange={(e) => set("musicAlbumUrl", e.target.value)} data-testid="input-music-album" />
+            <p className="mt-1.5 text-xs text-muted-foreground">{isVip ? atx.hint : atx.locked}</p>
+          </div>
         </div>
         <DialogFooter className="gap-2">
           <button onClick={() => onOpenChange(false)} className="h-10 px-4 rounded-md border border-border">{t("cancel")}</button>

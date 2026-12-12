@@ -442,6 +442,8 @@ export const createRoomBodyTurnTimerSecMax = 180;
 export const createRoomBodyBotCountMin = 0;
 export const createRoomBodyBotCountMax = 6;
 
+export const createRoomBodyMusicAlbumUrlMax = 300;
+
 
 
 export const CreateRoomBody = zod.object({
@@ -454,7 +456,8 @@ export const CreateRoomBody = zod.object({
   "startingCash": zod.int().min(createRoomBodyStartingCashMin).max(createRoomBodyStartingCashMax).optional(),
   "creditLimit": zod.int().min(createRoomBodyCreditLimitMin).max(createRoomBodyCreditLimitMax).optional(),
   "turnTimerSec": zod.int().min(createRoomBodyTurnTimerSecMin).max(createRoomBodyTurnTimerSecMax).optional(),
-  "botCount": zod.int().min(createRoomBodyBotCountMin).max(createRoomBodyBotCountMax).optional()
+  "botCount": zod.int().min(createRoomBodyBotCountMin).max(createRoomBodyBotCountMax).optional(),
+  "musicAlbumUrl": zod.string().max(createRoomBodyMusicAlbumUrlMax).optional().describe('VIP only. Link to a YouTube / YouTube Music playlist, a Spotify album or playlist, or a SoundCloud set.')
 })
 
 export const createRoomResponsePendingChargeOneAmountMin = 0;
@@ -526,6 +529,11 @@ export const CreateRoomResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(createRoomResponsePendingChargeOneAmountMin),
@@ -673,6 +681,11 @@ export const GetRoomStateResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(getRoomStateResponsePendingChargeOneAmountMin),
@@ -822,6 +835,11 @@ export const JoinRoomResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(joinRoomResponsePendingChargeOneAmountMin),
@@ -957,6 +975,11 @@ export const StartRoomResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(startRoomResponsePendingChargeOneAmountMin),
@@ -1092,6 +1115,11 @@ export const RollDiceResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(rollDiceResponsePendingChargeOneAmountMin),
@@ -1236,6 +1264,11 @@ export const ChooseEventCardResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(chooseEventCardResponsePendingChargeOneAmountMin),
@@ -1371,6 +1404,11 @@ export const PayLandingChargeResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(payLandingChargeResponsePendingChargeOneAmountMin),
@@ -1506,6 +1544,11 @@ export const DeclareBankruptcyResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(declareBankruptcyResponsePendingChargeOneAmountMin),
@@ -1641,6 +1684,11 @@ export const BuyPropertyResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(buyPropertyResponsePendingChargeOneAmountMin),
@@ -1786,6 +1834,11 @@ export const PlaceCasinoBetResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(placeCasinoBetResponsePendingChargeOneAmountMin),
@@ -1921,6 +1974,11 @@ export const DeclinePropertyResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(declinePropertyResponsePendingChargeOneAmountMin),
@@ -2064,6 +2122,11 @@ export const PlaceAuctionBidResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(placeAuctionBidResponsePendingChargeOneAmountMin),
@@ -2199,6 +2262,11 @@ export const ResolveAuctionResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(resolveAuctionResponsePendingChargeOneAmountMin),
@@ -2343,6 +2411,11 @@ export const BuildHouseResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(buildHouseResponsePendingChargeOneAmountMin),
@@ -2523,6 +2596,11 @@ export const UpdateRoomEconomyResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(updateRoomEconomyResponsePendingChargeOneAmountMin),
@@ -2667,6 +2745,11 @@ export const ToggleMortgageResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(toggleMortgageResponsePendingChargeOneAmountMin),
@@ -2810,6 +2893,11 @@ export const TakeBankLoanResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(takeBankLoanResponsePendingChargeOneAmountMin),
@@ -2953,6 +3041,11 @@ export const RepayBankLoanResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(repayBankLoanResponsePendingChargeOneAmountMin),
@@ -3102,6 +3195,11 @@ export const CreateTradeOfferResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(createTradeOfferResponsePendingChargeOneAmountMin),
@@ -3242,6 +3340,11 @@ export const RespondTradeOfferResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(respondTradeOfferResponsePendingChargeOneAmountMin),
@@ -3377,6 +3480,11 @@ export const EndTurnResponse = zod.object({
   "matchStartedAt": zod.coerce.date().optional().describe('When the match began (falls back to room creation for old rooms).'),
   "finishedAt": zod.coerce.date().nullish().describe('When the match ended, or null while it is running.'),
   "winnerNetWorth": zod.int().nullish().describe('The winner\'s final capital (cash + assets - debt), or null while running.'),
+  "musicAlbum": zod.union([zod.object({
+  "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
+  "id": zod.string(),
+  "url": zod.string()
+}),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(endTurnResponsePendingChargeOneAmountMin),
