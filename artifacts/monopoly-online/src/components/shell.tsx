@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 // The help center carries long articles in six languages; it loads on its own.
 import { AnnouncementBanner } from "@/components/announcement-banner";
+import { GlobalChat } from "@/components/global-chat";
 import { TempleBadge } from "@/components/temple-badge";
 
 const HelpCenter = lazy(() => import("@/components/help-center").then((m) => ({ default: m.HelpCenter })));
@@ -156,6 +157,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       {!isGame && <AnnouncementBanner />}
       <main className={cn("flex-1", isGame ? "pb-3" : "pb-20 lg:pb-0")}>{children}</main>
+      {!isGame && <GlobalChat />}
       {!isGame && <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur grid" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>
         {nav.map((n) => (
           <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold", active(n.href) ? "text-primary" : "text-muted-foreground")}>

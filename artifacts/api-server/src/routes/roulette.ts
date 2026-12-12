@@ -14,9 +14,12 @@ import {
   SpinCosmeticRouletteResponse,
 } from "@workspace/api-zod";
 import { hasActiveVip, getActivePlayer, serializePlayer } from "../lib/session";
+import { isLeaderSlug } from "../lib/leaders";
 
 const router: IRouter = Router();
 const SPIN_COST_GEMS = 500;
+/** "Pocket Summit" (leader photos) costs more than the other avatar wheel. */
+const LEADER_SPIN_COST = 700;
 
 function serializePrize(row: typeof storeItemsTable.$inferSelect) {
   return {
@@ -52,6 +55,12 @@ function serializePrize(row: typeof storeItemsTable.$inferSelect) {
   };
 }
 
+/** Which wheel can give an item: leaders have their own wheel so they do not crowd out the other avatars. */
+function wheelOf(item: Pick<typeof storeItemsTable.$inferSelect, "category" | "slug">): "cosmetic" | "avatar" | "leader" {
+  if (item.category !== "avatar") return "cosmetic";
+  return isLeaderSlug(item.slug) ? "leader" : "avatar";
+}
+
 function drawPrize(
   items: (typeof storeItemsTable.$inferSelect)[],
 ): (typeof storeItemsTable.$inferSelect) | undefined {
@@ -62,10 +71,10 @@ function drawPrize(
 async function spinRoulette(
   req: Request,
   res: Response,
-  wheel: "cosmetic" | "avatar",
+  wheel: "cosmetic" | "avatar" | "leader",
 ): Promise<void> {
   const player = await getActivePlayer(req, res);
-  const parsed = wheel === "avatar"
+  const parsed = wheel !== "cosmetic"
     ? SpinAvatarRouletteBody.safeParse(req.body)
     : SpinCosmeticRouletteBody.safeParse(req.body);
   if (!parsed.success) {
@@ -73,7 +82,7 @@ async function spinRoulette(
     return;
   }
 
-  const spinCost = wheel === "avatar" ? 300 : SPIN_COST_GEMS;
+  const spinCost = wheel === "cosmetic" ? SPIN_COST_GEMS : wheel === "leader" ? LEADER_SPIN_COST : 300;
   const result = await db.transaction(async (tx) => {
     const [lockedPlayer] = await tx.select().from(playersTable).where(eq(playersTable.id, player.id)).for("update");
     if (!lockedPlayer) return { ok: false as const, error: "Player not found", status: 404 };
@@ -88,11 +97,7 @@ async function spinRoulette(
     if (previousSpin) {
       const [prize] = await tx.select().from(storeItemsTable).where(eq(storeItemsTable.id, previousSpin.itemId));
       if (!prize) return { ok: false as const, error: "Roulette prize is no longer available", status: 409 };
-      const sameWheel = previousSpin.costGems === spinCost && (
-        wheel === "avatar"
-          ? prize.category === "avatar"
-          : prize.category !== "avatar" && prize.isRoulettePrize
-      );
+      const sameWheel = previousSpin.costGems === spinCost && wheelOf(prize) === wheel;
       if (!sameWheel) {
         return { ok: false as const, error: "Request id was already used for another roulette", status: 409 };
       }
@@ -107,7 +112,7 @@ async function spinRoulette(
     const candidates = (await tx
       .select()
       .from(storeItemsTable)
-      .where(wheel === "avatar"
+      .where(wheel !== "cosmetic"
         ? and(
             eq(storeItemsTable.isActive, true),
             eq(storeItemsTable.category, "avatar"),
@@ -118,14 +123,14 @@ async function spinRoulette(
           )))
       .filter((item) =>
         !ownedIds.has(item.id) &&
-        (wheel === "avatar" ? item.category === "avatar" : item.category !== "avatar") &&
+        wheelOf(item) === wheel &&
         (!item.isVipExclusive || hasActiveVip(lockedPlayer)),
       );
     const prize = drawPrize(candidates);
     if (!prize) {
       return {
         ok: false as const,
-        error: wheel === "avatar" ? "All avatar prizes are already owned" : "All roulette cosmetics are already owned",
+        error: wheel === "leader" ? "All leader avatars are already owned" : wheel === "avatar" ? "All avatar prizes are already owned" : "All roulette cosmetics are already owned",
         status: 409,
       };
     }
@@ -157,7 +162,7 @@ async function spinRoulette(
     player: serializePlayer(result.player),
     repeated: result.repeated,
   };
-  res.json(wheel === "avatar"
+  res.json(wheel !== "cosmetic"
     ? SpinAvatarRouletteResponse.parse(payload)
     : SpinCosmeticRouletteResponse.parse(payload));
 }
@@ -168,6 +173,10 @@ router.post("/store/roulette/spin", async (req, res): Promise<void> => {
 
 router.post("/store/avatar-roulette/spin", async (req, res): Promise<void> => {
   await spinRoulette(req, res, "avatar");
+});
+
+router.post("/store/leader-roulette/spin", async (req, res): Promise<void> => {
+  await spinRoulette(req, res, "leader");
 });
 
 export default router;

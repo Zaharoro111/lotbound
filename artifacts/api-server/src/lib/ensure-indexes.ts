@@ -34,6 +34,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS temple_offerings (id serial PRIMARY KEY, player_id integer NOT NULL REFERENCES players(id) ON DELETE CASCADE, username text NOT NULL, request_id text NOT NULL, gems integer NOT NULL, outcome text NOT NULL, hours integer NOT NULL, expires_at timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE UNIQUE INDEX IF NOT EXISTS temple_offerings_player_request_uq ON temple_offerings (player_id, request_id)`,
   `CREATE INDEX IF NOT EXISTS temple_offerings_created_idx ON temple_offerings (created_at)`,
+  `CREATE TABLE IF NOT EXISTS global_chat_messages (id serial PRIMARY KEY, player_id integer REFERENCES players(id) ON DELETE SET NULL, username text NOT NULL, role text NOT NULL DEFAULT 'player', is_vip boolean NOT NULL DEFAULT false, avatar text NOT NULL DEFAULT 'none', text text NOT NULL, is_deleted boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS global_chat_player_idx ON global_chat_messages (player_id, id)`,
+  `ALTER TABLE global_chat_messages ADD COLUMN IF NOT EXISTS sticker text`,
   `CREATE TABLE IF NOT EXISTS site_settings (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`,
 ];
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Coins, Dices, Eraser, LayoutDashboard, Megaphone, Swords } from "lucide-react";
+import { Activity, Coins, Dices, Eraser, LayoutDashboard, Megaphone, MessageCircle, Swords } from "lucide-react";
 import { getGetAdminSummaryQueryKey, getListAuditLogsQueryKey } from "@workspace/api-client-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ export function GameTools({ isAdmin }: { isAdmin: boolean }) {
     <div className="grid gap-5 lg:grid-cols-2">
       <LobbyStatsEditor />
       <AnnouncementEditor />
+      <ChatCleanup />
       <InactiveCleanup />
     </div>
   );
@@ -212,6 +213,47 @@ function LobbyStatsEditor() {
       </div>
       <button type="button" onClick={() => save.mutate(draft)} disabled={save.isPending}
         className="gold-btn h-10 px-6 rounded-md font-bold disabled:opacity-50" data-testid="button-save-widgets">{at("save")}</button>
+    </section>
+  );
+}
+
+/** Wipes the whole global chat, after a confirmation. */
+function ChatCleanup() {
+  const { at } = useAdminT();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [confirm, setConfirm] = useState(false);
+  const count = useQuery({ queryKey: ["admin-tools", "chat-count"], queryFn: () => adminFetch<{ count: number }>("/admin/chat"), refetchInterval: 30_000 });
+  const clear = useMutation({
+    mutationFn: () => adminFetch<{ deleted: number }>("/admin/chat", { method: "DELETE" }),
+    onSuccess: (r) => {
+      toast({ title: `${at("chat_cleared")}: ${r.deleted}` });
+      void qc.invalidateQueries({ queryKey: ["admin-tools", "chat-count"] });
+      void qc.invalidateQueries({ queryKey: ["global-chat"] });
+      void qc.invalidateQueries({ queryKey: getListAuditLogsQueryKey() });
+    },
+    onError: (e) => toast({ title: errMsg(e), variant: "destructive" }),
+  });
+  const n = count.data?.count ?? 0;
+  return (
+    <section className="panel p-5 space-y-3" data-testid="chat-cleanup">
+      <h3 className="font-display text-lg flex items-center gap-2"><MessageCircle className="h-5 w-5 text-primary" />{at("chat_title")}</h3>
+      <p className="text-xs text-muted-foreground">{at("chat_hint")}</p>
+      <p className="text-sm">{at("chat_count")}: <b className="tabular">{n}</b></p>
+      <button type="button" disabled={n === 0 || clear.isPending} onClick={() => setConfirm(true)}
+        className="h-10 px-5 rounded-md bg-destructive text-destructive-foreground font-bold disabled:opacity-40" data-testid="button-clear-chat">{at("chat_clear")}</button>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{at("chat_clear")}?</AlertDialogTitle>
+            <AlertDialogDescription>{at("chat_clear_confirm").replace("{n}", String(n))}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{at("cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => clear.mutate()} data-testid="button-confirm-clear-chat">{at("chat_clear")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

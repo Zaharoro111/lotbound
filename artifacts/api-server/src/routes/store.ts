@@ -1,3 +1,4 @@
+import { isLeaderSlug } from "../lib/leaders";
 import { Router, type IRouter } from "express";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, storeItemsTable, donationOrdersTable, playersTable } from "@workspace/db";
@@ -62,11 +63,15 @@ function serializeOrder(row: typeof donationOrdersTable.$inferSelect) {
 }
 
 router.get("/store/items", async (req, res): Promise<void> => {
-  await getActivePlayer(req, res);
-  const items = await db
+  const player = await getActivePlayer(req, res);
+  const owned = new Set(player.ownedItemIds ?? []);
+  // There are thousands of leader avatars: send only the ones this player owns
+  // (the leader wheel shows the rest from /leaders/names-*.json).
+  const items = (await db
     .select()
     .from(storeItemsTable)
-    .orderBy(asc(storeItemsTable.id));
+    .orderBy(asc(storeItemsTable.id)))
+    .filter((item) => !isLeaderSlug(item.slug) || owned.has(item.id));
 
   res.json(ListStoreItemsResponse.parse(items.map(serializeStoreItem)));
 });

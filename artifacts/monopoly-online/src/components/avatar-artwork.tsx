@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { leaderPhoto, leaderQid } from "@/lib/leaders";
 import catCredits from "@/lib/cat-credits.json";
 
 const BACKGROUNDS = ["#14293A", "#332044", "#173B35", "#483020", "#26315B", "#4B2634", "#234A54", "#3D3D26"];
@@ -30,6 +31,14 @@ export function AvatarArtwork({ slug, className }: { slug: string; className?: s
   const country = slug.match(/^avatar_flag_([a-z]{2})$/i)?.[1];
   const number = itemNumber(slug);
   const background = BACKGROUNDS[number % BACKGROUNDS.length];
+
+  const leader = leaderQid(slug);
+  if (leader) {
+    return (
+      <img src={leaderPhoto(leader)} alt="" loading="lazy" draggable={false}
+        className={cn("block h-full w-full rounded-full object-cover", className)} />
+    );
+  }
 
   if (country) {
     // Real flag images (flag-icons, MIT): emoji flags show up as two letters on Windows.

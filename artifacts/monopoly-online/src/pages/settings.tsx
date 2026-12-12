@@ -13,6 +13,7 @@ import { useI18n } from "@/lib/i18n-context";
 import { LANGS, type TKey } from "@/lib/i18n";
 import { Avatar, PageHeader, errMsg, nicknameEffectClass } from "@/components/shell";
 import { AvatarArtwork } from "@/components/avatar-artwork";
+import { useAvatarLabel } from "@/lib/leaders";
 import { CAT_ICON, EQUIP_FIELD } from "@/pages/store";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ export default function Settings() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const { data: me, isLoading } = useGetCurrentPlayer();
+  const avatarLabel = useAvatarLabel();
   const items = useListStoreItems({ query: { queryKey: getListStoreItemsQueryKey() } });
   const lb = useGetLeaderboard({ query: { queryKey: getGetLeaderboardQueryKey() } });
   const [name, setName] = useState("");
@@ -126,7 +128,7 @@ export default function Settings() {
                         {s.owned.map((i) => <SelectItem key={i.id} value={i.slug}>
                           <span className="flex items-center gap-2">
                             {s.cat === "avatar" && <span className="h-6 w-6 shrink-0"><AvatarArtwork slug={i.slug} /></span>}
-                            {i.name}
+                            {avatarLabel(i)}
                           </span>
                         </SelectItem>)}
                         {s.current && s.current !== "default" && !s.owned.some((i) => i.slug === s.current) && <SelectItem value={s.current}>{s.current}</SelectItem>}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Dices, Flame, Gift, Minus, Plus, Search, Sparkles, Ticket, Undo2 } from "lucide-react";
 import { getListAuditLogsQueryKey } from "@workspace/api-client-react";
@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n-context";
 import { useAdminT } from "@/lib/admin-i18n";
 import { adminFetch } from "@/lib/admin-api";
+import { useAvatarLabel } from "@/lib/leaders";
 import { errMsg } from "@/components/shell";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,7 @@ const DEFAULTS: Record<string, string> = { token_skin: "classic_gold", dice_skin
 /** Admin › player › Inventory: cosmetics, pass, temple, roulette and level; admins can fix them. */
 export function PlayerInventory({ playerId, isAdmin }: { playerId: number; isAdmin: boolean }) {
   const { at } = useAdminT();
-  const { t, fmt, lang } = useI18n();
+  const { t, fmt } = useI18n();
   const { toast } = useToast();
   const qc = useQueryClient();
   const key = ["admin-tools", "inventory", playerId];
@@ -63,11 +64,7 @@ export function PlayerInventory({ playerId, isAdmin }: { playerId: number; isAdm
   };
   useEffect(() => { if (inv.data) reset(inv.data); }, [inv.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const regionNames = useMemo(() => new Intl.DisplayNames([lang], { type: "region" }), [lang]);
-  const label = (i: Pick<Item, "slug" | "name">) => {
-    const code = i.slug.match(/^avatar_flag_([a-z]{2})$/i)?.[1]?.toUpperCase();
-    return code ? `${t("flag_prefix")} ${regionNames.of(code) ?? code}` : i.name;
-  };
+  const label = useAvatarLabel();
 
   const save = useMutation({
     mutationFn: (body: object) => adminFetch<Inventory>(`/admin/players/${playerId}/inventory`, { method: "PUT", body }),

@@ -1,3 +1,5 @@
+import { seedLeaderAvatars } from "./leaders";
+import { PREMIUM_STICKER_ITEMS } from "./stickers";
 import { count, eq } from "drizzle-orm";
 import {
   db,
@@ -27,6 +29,16 @@ export function ensureSeeded(): Promise<void> {
 
 async function runSeed(): Promise<void> {
   await seedRouletteCosmetics();
+  await seedLeaderAvatars();
+  await db.insert(storeItemsTable).values(PREMIUM_STICKER_ITEMS.map((i) => ({
+    ...i,
+    category: "chat_pack",
+    isActive: true,
+    balanceNote: "Только косметика для чата",
+  }))).onConflictDoNothing({ target: storeItemsTable.slug });
+  await db.update(storeItemsTable)
+    .set({ description: "10 стикеров для общего чата: акула в костюме, которая знает цену каждой улице." })
+    .where(eq(storeItemsTable.slug, "chat_pack_tycoon"));
   await db.update(storeItemsTable)
     .set({
       priceUsd: 8.99,

@@ -12,6 +12,14 @@ import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n-context";
 import { ErrorState, PageHeader, errMsg } from "@/components/shell";
 import { AvatarArtwork } from "@/components/avatar-artwork";
+import { useAvatarLabel } from "@/lib/leaders";
+import { LeaderRoulette } from "@/components/leader-roulette";
+import { PACK_STICKERS, Sticker, type StickerPackId } from "@/components/stickers";
+
+/** Store items that unlock a chat sticker pack (server: lib/stickers.ts). */
+const STICKER_PACK_OF_ITEM: Record<string, StickerPackId> = {
+  chat_pack_tycoon: "shark", sticker_pack_cats: "cat", sticker_pack_bankrupt: "piggy", sticker_pack_vip: "crown",
+};
 import { cn } from "@/lib/utils";
 import type { TKey } from "@/lib/i18n";
 import { Link } from "wouter";
@@ -21,12 +29,8 @@ export const CAT_ICON: Record<string, typeof Gem> = { all: Sparkles, vip: Crown,
 export const EQUIP_FIELD: Partial<Record<string, keyof PlayerProfileUpdate>> = { token_skin: "equippedTokenSkin", dice_skin: "equippedDiceSkin", board_theme: "equippedBoardTheme", avatar: "equippedAvatar", avatar_frame: "equippedAvatarFrame", nickname_effect: "equippedNicknameEffect", avatar_effect: "equippedAvatarEffect" };
 
 export default function Store() {
-  const { t, fmt, lang } = useI18n();
-  const regionNames = new Intl.DisplayNames([lang], { type: "region" });
-  const itemLabel = (item: StoreItem) => {
-    const code = item.slug.match(/^avatar_flag_([a-z]{2})$/i)?.[1]?.toUpperCase();
-    return code ? `${t("flag_prefix")} ${regionNames.of(code) ?? code}` : item.name;
-  };
+  const { t, fmt } = useI18n();
+  const itemLabel = useAvatarLabel();
   const reduceMotion = useReducedMotion();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -362,6 +366,7 @@ export default function Store() {
           )}
         </AnimatePresence>
       </section>
+      <LeaderRoulette />
 
       <div className="flex gap-2 overflow-x-auto pb-2 mb-6 -mx-3 px-3">
         {CATS.map((c) => {
@@ -401,6 +406,11 @@ export default function Store() {
                   <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground mt-4">{t(`cat_${it.category}` as TKey)}</div>
                   <div className="font-display text-lg mt-1">{itemLabel(it)}</div>
                   <p className="text-sm text-muted-foreground mt-1.5 flex-1">{it.description}</p>
+                  {STICKER_PACK_OF_ITEM[it.slug] && (
+                    <div className="mt-3 flex gap-1 rounded-lg bg-background/40 p-1.5" data-testid={`sticker-preview-${it.slug}`}>
+                      {PACK_STICKERS[STICKER_PACK_OF_ITEM[it.slug]!].slice(0, 4).map((st) => <Sticker key={st} id={st} size={52} animate={false} className="hover:scale-110 transition-transform" />)}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2 mt-3 text-xs">
                     {it.gemsReward > 0 && <span className="flex items-center gap-1 text-secondary"><Gem className="h-3.5 w-3.5" />+{fmt(it.gemsReward)}</span>}
                     {it.coinsReward > 0 && <span className="flex items-center gap-1 text-primary"><Coins className="h-3.5 w-3.5" />+{fmt(it.coinsReward)}</span>}

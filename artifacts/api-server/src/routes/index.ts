@@ -14,6 +14,7 @@ import battlePassRouter from "./battle-pass";
 import templeRouter from "./temple";
 import tournamentRouter from "./tournament";
 import roomModesRouter from "./room-modes";
+import globalChatRouter from "./global-chat";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(battlePassRouter);
 router.use(templeRouter);
 router.use(tournamentRouter);
 router.use(roomModesRouter);
+router.use(globalChatRouter);
 
 export default router;
