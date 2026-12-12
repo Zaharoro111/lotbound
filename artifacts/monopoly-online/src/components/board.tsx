@@ -374,12 +374,23 @@ export function Board({
                     s === "r" && "start-[3%] inset-y-0 flex-col",
                   )}
                 >
+                  {/* Stars sit on a small dark pill, so they show on every owner colour
+                      (yellow stars used to vanish on a yellow player's tiles). Top level is gold. */}
+                  <span className={cn(
+                    "flex items-center gap-[1px] rounded-full bg-[#0B1220]/80 p-[2px] shadow-[0_0_0_1px_rgba(255,255,255,0.25)]",
+                    (s === "l" || s === "r") && "flex-col",
+                  )}>
                   {Array.from({ length: Math.min(t.houses, 5) }).map((_, k) => (
                     <Star
                       key={k}
-                      className="h-[clamp(6px,0.68vw,10px)] w-[clamp(6px,0.68vw,10px)] text-[#F5C518] fill-[#F5C518] drop-shadow"
+                      strokeWidth={1.5}
+                      className={cn(
+                        "h-[clamp(9px,0.95vw,14px)] w-[clamp(9px,0.95vw,14px)]",
+                        t.houses >= 5 ? "text-[#FFD54A] fill-[#FFD54A]" : "text-white fill-white",
+                      )}
                     />
                   ))}
+                  </span>
                 </div>
               )}
 
