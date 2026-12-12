@@ -64,6 +64,18 @@ export function RentoriaCenter({
     feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [feedItems.length]);
 
+  // Each player's nickname in the feed takes their board colour (longest names first,
+  // so "Віра" never cuts into "Майстриня Віра").
+  const colorOf = new Map(g.players.map((p) => [p.username, p.color] as const));
+  const namePattern = g.players.length
+    ? new RegExp(`(${[...colorOf.keys()].sort((x, y) => y.length - x.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g")
+    : null;
+  const nameTag = (name: string, key?: number) => (
+    <span key={key} className="font-display tracking-wide" style={{ color: colorOf.get(name) ?? "#4D9FEC", textShadow: "0 1px 2px rgba(0,0,0,.7)" }}>{name}</span>
+  );
+  const withNames = (text: string) =>
+    namePattern ? text.split(namePattern).map((part, i) => (colorOf.has(part) ? nameTag(part, i) : part)) : text;
+
   const sendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatText.trim()) return;
@@ -72,7 +84,7 @@ export function RentoriaCenter({
 
   const renderFeed = (showEndMarker: boolean) => (
     <>
-      <div className="px-2.5 py-1.5 rounded bg-[#4C1D24]/80 border border-[#7F1D1D]/60 text-[#FCA5A5] text-[11px]">
+      <div className="px-2.5 py-1.5 rounded bg-[#4C1D24]/80 border border-[#7F1D1D]/60 text-[#FCA5A5] text-[12px]">
         <span className="font-bold text-[#F87171]">[Система]:</span> Економіка Lotbound активна — старт 2 000 000$, дубль дає додатковий хід, кредити в банку.
       </div>
       {feedItems.map((item) => {
@@ -81,7 +93,7 @@ export function RentoriaCenter({
             <div key={item.id} className="leading-snug text-[#D0DFEE]">
               <span
                 className={cn(
-                  "inline-block h-1.5 w-1.5 rounded-full me-1.5 align-middle",
+                  "inline-block h-2 w-2 rounded-full me-1.5 align-middle",
                   item.evType === "buy"
                     ? "bg-[#22C55E]"
                     : item.evType === "rent"
@@ -93,16 +105,17 @@ export function RentoriaCenter({
                           : "bg-[#64748B]",
                 )}
               />
-              {item.text}
+              {withNames(item.text)}
             </div>
           );
         }
         const m = item.msg;
         return (
           <div key={item.id} className="group flex items-start gap-1.5 leading-snug">
-            <span className="font-bold text-[#4D9FEC] shrink-0">
-              {m.username}
-              {m.isVip && <Crown className="inline h-3 w-3 text-[#F5C518] ms-0.5" />}:
+            <span className="shrink-0">
+              {nameTag(m.username)}
+              {m.isVip && <Crown className="inline h-3.5 w-3.5 text-[#F5C518] ms-0.5" />}
+              <span className="text-[#8DA2B8]">:</span>
             </span>
             <span className={cn("flex-1 break-words", m.isDeleted ? "italic text-muted-foreground" : "text-[#E6EDF8]")}>
               {m.isDeleted ? t("hidden_msg") : m.text}
@@ -114,7 +127,7 @@ export function RentoriaCenter({
                 title={t("hide")}
                 data-testid={`button-hide-message-${m.id}`}
               >
-                <EyeOff className="h-3 w-3" />
+                <EyeOff className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
@@ -135,7 +148,7 @@ export function RentoriaCenter({
         placeholder={me?.isMuted ? t("muted_notice") : t("chat_placeholder")}
         disabled={me?.isMuted}
         maxLength={300}
-        className={cn("bg-[#1E2B3A] border-[#2E4157] text-xs", mobile ? "h-11" : "h-8")}
+        className={cn("bg-[#1E2B3A] border-[#2E4157] text-sm", mobile ? "h-11" : "h-9")}
         data-testid={mobile ? "input-chat-mobile" : "input-chat"}
       />
       <button
@@ -172,7 +185,7 @@ export function RentoriaCenter({
         )}
 
         {/* Scrollable feed */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 text-xs">
+        <div className="flex-1 overflow-y-auto p-3 space-y-2 text-[13px] sm:text-sm">
           {renderFeed(true)}
         </div>
 
@@ -305,7 +318,7 @@ export function RentoriaCenter({
           <DialogHeader className="pe-8 text-start">
             <DialogTitle className="font-display text-[#F5C518]">{t("tab_chat")} · {g.room.name}</DialogTitle>
           </DialogHeader>
-          <div className="min-h-0 overflow-y-auto rounded-md border border-[#28384B] bg-[#1A2634] p-3 space-y-1.5 text-xs">
+          <div className="min-h-0 overflow-y-auto rounded-md border border-[#28384B] bg-[#1A2634] p-3 space-y-2 text-sm">
             {renderFeed(false)}
           </div>
           {chatComposer(true)}
