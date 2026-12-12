@@ -13,6 +13,7 @@ import type { GamePlayer } from './gamePlayer';
 import type { GameRoomSummary } from './gameRoomSummary';
 import type { GameStateTurnPhase } from './gameStateTurnPhase';
 import type { MusicAlbum } from './musicAlbum';
+import type { MusicNow } from './musicNow';
 import type { PendingCharge } from './pendingCharge';
 import type { PendingEventCardChoice } from './pendingEventCardChoice';
 import type { TradeOffer } from './tradeOffer';
@@ -41,6 +42,8 @@ export interface GameState {
   winnerNetWorth?: number | null;
   /** Album the VIP host attached to the room, or null. */
   musicAlbum?: MusicAlbum | null;
+  /** For a shared album, what the host is playing, or null. */
+  musicNow?: MusicNow | null;
   pendingCharge: PendingCharge | null;
   /** @minimum 0 */
   jackpotPool: number;

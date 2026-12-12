@@ -11,4 +11,7 @@ export interface MusicAlbum {
   provider: MusicAlbumProvider;
   id: string;
   url: string;
+  shared?: boolean;
+  /** Account id of the room host, who leads a shared album. */
+  hostPlayerId?: number;
 }

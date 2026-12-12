@@ -472,6 +472,8 @@ export interface RoomCreateInput {
      * @maxLength 300
      */
   musicAlbumUrl?: string;
+  /** true = the host plays the album for everyone (YouTube only); false = each player plays it alone. */
+  musicShared?: boolean;
 }
 
 export type MusicAlbumProvider = typeof MusicAlbumProvider[keyof typeof MusicAlbumProvider];
@@ -487,6 +489,33 @@ export interface MusicAlbum {
   provider: MusicAlbumProvider;
   id: string;
   url: string;
+  shared?: boolean;
+  /** Account id of the room host, who leads a shared album. */
+  hostPlayerId?: number;
+}
+
+export interface MusicNow {
+  /** @minimum 0 */
+  index: number;
+  /** @minimum 0 */
+  position: number;
+  paused: boolean;
+  /** Milliseconds since the host reported this position. */
+  ageMs: number;
+}
+
+export interface MusicNowInput {
+  /**
+     * @minimum 0
+     * @maximum 5000
+     */
+  index: number;
+  /**
+     * @minimum 0
+     * @maximum 86400
+     */
+  position: number;
+  paused: boolean;
 }
 
 export interface RoomJoinInput {
@@ -710,6 +739,8 @@ export interface GameState {
   winnerNetWorth?: number | null;
   /** Album the VIP host attached to the room, or null. */
   musicAlbum?: MusicAlbum | null;
+  /** For a shared album, what the host is playing, or null. */
+  musicNow?: MusicNow | null;
   pendingCharge: PendingCharge | null;
   /** @minimum 0 */
   jackpotPool: number;

@@ -47,4 +47,6 @@ export interface RoomCreateInput {
      * @maxLength 300
      */
   musicAlbumUrl?: string;
+  /** true = the host plays the album for everyone (YouTube only); false = each player plays it alone. */
+  musicShared?: boolean;
 }

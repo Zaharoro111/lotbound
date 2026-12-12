@@ -259,13 +259,13 @@ export default function Lobby() {
   );
 }
 
-const ALBUM_TX: Record<Lang, { label: string; placeholder: string; hint: string; locked: string }> = {
-  uk: { label: "Музичний альбом кімнати", placeholder: "Посилання на плейлист YouTube, альбом Spotify або сет SoundCloud", hint: "За столом кожен гравець зможе ввімкнути альбом і перемикати треки. Можна залишити порожнім.", locked: "Свій альбом у кімнаті — можливість VIP." },
-  ru: { label: "Музыкальный альбом комнаты", placeholder: "Ссылка на плейлист YouTube, альбом Spotify или сет SoundCloud", hint: "За столом каждый игрок сможет включить альбом и переключать треки. Можно оставить пустым.", locked: "Свой альбом в комнате — возможность VIP." },
-  en: { label: "Room music album", placeholder: "Link to a YouTube playlist, Spotify album or SoundCloud set", hint: "At the table every player can play the album and switch tracks. Optional.", locked: "Your own album in the room is a VIP feature." },
-  he: { label: "אלבום מוזיקה לחדר", placeholder: "קישור לפלייליסט YouTube, אלבום Spotify או סט SoundCloud", hint: "ליד השולחן כל שחקן יוכל להפעיל את האלבום ולהחליף רצועות. לא חובה.", locked: "אלבום משלך בחדר — אפשרות VIP." },
-  ka: { label: "ოთახის მუსიკალური ალბომი", placeholder: "YouTube-ის პლეილისტის, Spotify-ის ალბომის ან SoundCloud-ის სეტის ბმული", hint: "მაგიდასთან ყველა მოთამაშე შეძლებს ალბომის ჩართვას და ტრეკების გადართვას. არასავალდებულოა.", locked: "საკუთარი ალბომი ოთახში — VIP შესაძლებლობაა." },
-  "es-MX": { label: "Álbum musical de la sala", placeholder: "Enlace a una playlist de YouTube, álbum de Spotify o set de SoundCloud", hint: "En la mesa cada jugador podrá poner el álbum y cambiar de pista. Opcional.", locked: "Tu propio álbum en la sala es una función VIP." },
+const ALBUM_TX: Record<Lang, { label: string; placeholder: string; hint: string; locked: string; whoHears: string; solo: string; soloSub: string; shared: string; sharedSub: string; sharedYoutube: string }> = {
+  uk: { label: "Музичний альбом кімнати", placeholder: "Посилання на плейлист YouTube, альбом Spotify або сет SoundCloud", hint: "Можна залишити порожнім.", locked: "Свій альбом у кімнаті — можливість VIP.", whoHears: "Хто слухає", solo: "Кожен сам", soloSub: "Кожен гравець вмикає й перемикає треки у себе", shared: "Усім разом", sharedSub: "Ви перемикаєте — у всіх грає той самий трек", sharedYoutube: "Лише для плейлистів YouTube" },
+  ru: { label: "Музыкальный альбом комнаты", placeholder: "Ссылка на плейлист YouTube, альбом Spotify или сет SoundCloud", hint: "Можно оставить пустым.", locked: "Свой альбом в комнате — возможность VIP.", whoHears: "Кто слушает", solo: "Каждый сам", soloSub: "Каждый игрок включает и переключает треки у себя", shared: "Всем вместе", sharedSub: "Вы переключаете — у всех играет тот же трек", sharedYoutube: "Только для плейлистов YouTube" },
+  en: { label: "Room music album", placeholder: "Link to a YouTube playlist, Spotify album or SoundCloud set", hint: "Optional.", locked: "Your own album in the room is a VIP feature.", whoHears: "Who listens", solo: "Each on their own", soloSub: "Every player plays and switches tracks for themselves", shared: "Everyone together", sharedSub: "You switch tracks, everyone hears the same one", sharedYoutube: "YouTube playlists only" },
+  he: { label: "אלבום מוזיקה לחדר", placeholder: "קישור לפלייליסט YouTube, אלבום Spotify או סט SoundCloud", hint: "לא חובה.", locked: "אלבום משלך בחדר — אפשרות VIP.", whoHears: "מי מאזין", solo: "כל אחד לעצמו", soloSub: "כל שחקן מפעיל ומחליף רצועות אצלו", shared: "כולם ביחד", sharedSub: "אתם מחליפים — אצל כולם מתנגנת אותה רצועה", sharedYoutube: "רק לפלייליסטים של YouTube" },
+  ka: { label: "ოთახის მუსიკალური ალბომი", placeholder: "YouTube-ის პლეილისტის, Spotify-ის ალბომის ან SoundCloud-ის სეტის ბმული", hint: "არასავალდებულოა.", locked: "საკუთარი ალბომი ოთახში — VIP შესაძლებლობაა.", whoHears: "ვინ უსმენს", solo: "ყველა თავისთვის", soloSub: "თითოეული მოთამაშე თავად რთავს და ცვლის ტრეკებს", shared: "ყველა ერთად", sharedSub: "თქვენ ცვლით — ყველასთან ერთი და იგივე ტრეკი ჟღერს", sharedYoutube: "მხოლოდ YouTube-ის პლეილისტებისთვის" },
+  "es-MX": { label: "Álbum musical de la sala", placeholder: "Enlace a una playlist de YouTube, álbum de Spotify o set de SoundCloud", hint: "Opcional.", locked: "Tu propio álbum en la sala es una función VIP.", whoHears: "Quién escucha", solo: "Cada quien por su lado", soloSub: "Cada jugador pone y cambia las pistas por su cuenta", shared: "Todos juntos", sharedSub: "Tú cambias la pista y todos oyen la misma", sharedYoutube: "Solo playlists de YouTube" },
 };
 
 function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: boolean; isVip: boolean; onOpenChange: (v: boolean) => void; onCreated: (id: number) => void }) {
@@ -285,8 +285,11 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
     turnTimerSec: number;
     botCount: number;
     musicAlbumUrl: string;
-  }>({ name: "", maxPlayers: 4, isPrivate: false, password: "", isRanked: true, roomMode: "classic", startingCash: 2000000, creditLimit: 1000000, turnTimerSec: 60, botCount: 0, musicAlbumUrl: "" });
+    musicShared: boolean;
+  }>({ name: "", maxPlayers: 4, isPrivate: false, password: "", isRanked: true, roomMode: "classic", startingCash: 2000000, creditLimit: 1000000, turnTimerSec: 60, botCount: 0, musicAlbumUrl: "", musicShared: false });
   const atx = ALBUM_TX[lang] ?? ALBUM_TX.en;
+  // Everyone-together playback needs YouTube (the only player the host can steer for all).
+  const sharedPossible = /(^|\/\/|\.)(youtube\.com|youtu\.be)\//i.test(f.musicAlbumUrl);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
   const modes = useRoomModes(open);
   const modeInfo = modes.data?.modes.find((m) => m.id === f.roomMode);
@@ -309,7 +312,7 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
       toast({ title: t("vip_custom_room_hint"), variant: "destructive" });
       return;
     }
-    create.mutate({ data: { ...f, name: f.name.trim(), password: f.isPrivate ? f.password : undefined, botCount: Math.min(f.botCount, f.maxPlayers - 1), musicAlbumUrl: isVip && f.musicAlbumUrl.trim() ? f.musicAlbumUrl.trim() : undefined } }, {
+    create.mutate({ data: { ...f, name: f.name.trim(), password: f.isPrivate ? f.password : undefined, botCount: Math.min(f.botCount, f.maxPlayers - 1), musicAlbumUrl: isVip && f.musicAlbumUrl.trim() ? f.musicAlbumUrl.trim() : undefined, musicShared: isVip && !!f.musicAlbumUrl.trim() && f.musicShared && sharedPossible } }, {
       onSuccess: (g) => { qc.invalidateQueries({ queryKey: getListRoomsQueryKey() }); onOpenChange(false); onCreated(g.room.id); },
       onError: (e) => toast({ title: errMsg(e), variant: "destructive" }),
     });
@@ -367,6 +370,22 @@ function CreateRoomDialog({ open, isVip, onOpenChange, onCreated }: { open: bool
             <Label className="flex items-center gap-2"><Disc3 className="h-4 w-4 text-primary" />{atx.label}<span className="ms-auto rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">VIP</span></Label>
             <Input className="mt-2" type="url" inputMode="url" maxLength={300} disabled={!isVip} placeholder={atx.placeholder} value={f.musicAlbumUrl} onChange={(e) => set("musicAlbumUrl", e.target.value)} data-testid="input-music-album" />
             <p className="mt-1.5 text-xs text-muted-foreground">{isVip ? atx.hint : atx.locked}</p>
+            {isVip && f.musicAlbumUrl.trim() && (
+              <div className="mt-2.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label={atx.whoHears}>
+                {([false, true] as const).map((shared) => {
+                  const disabled = shared && !sharedPossible;
+                  const active = !disabled && (shared ? f.musicShared && sharedPossible : !(f.musicShared && sharedPossible));
+                  return (
+                    <button key={String(shared)} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => set("musicShared", shared)}
+                      className={cn("rounded-md border p-2 text-start text-xs disabled:opacity-45", active ? "border-primary bg-primary/10" : "border-border hover:bg-muted")}
+                      data-testid={shared ? "button-music-shared" : "button-music-solo"}>
+                      <span className="block font-semibold text-sm">{shared ? atx.shared : atx.solo}</span>
+                      <span className="text-muted-foreground">{shared ? (sharedPossible ? atx.sharedSub : atx.sharedYoutube) : atx.soloSub}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
         <DialogFooter className="gap-2">

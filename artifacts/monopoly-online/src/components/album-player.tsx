@@ -1,24 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { Disc3, ExternalLink, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import type { MusicAlbum } from "@workspace/api-client-react";
+import { useSetRoomMusic, type MusicAlbum, type MusicNow } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n-context";
 import type { Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { suppressWinterMusic } from "@/lib/winter";
 
-const TX: Record<Lang, { album: string; open: string; hide: string; prev: string; next: string; play: string; pause: string; track: string; loading: string; spotify: string }> = {
-  uk: { album: "Альбом кімнати", open: "Відкрити в сервісі", hide: "Згорнути (музика зупиниться)", prev: "Попередній трек", next: "Наступний трек", play: "Грати", pause: "Пауза", track: "Трек", loading: "Завантаження…", spotify: "Треки перемикаються в самому плеєрі Spotify. Без входу в Spotify грають 30-секундні уривки." },
-  ru: { album: "Альбом комнаты", open: "Открыть в сервисе", hide: "Свернуть (музыка остановится)", prev: "Предыдущий трек", next: "Следующий трек", play: "Играть", pause: "Пауза", track: "Трек", loading: "Загрузка…", spotify: "Треки переключаются в самом плеере Spotify. Без входа в Spotify играют 30-секундные отрывки." },
-  en: { album: "Room album", open: "Open in the service", hide: "Minimize (music stops)", prev: "Previous track", next: "Next track", play: "Play", pause: "Pause", track: "Track", loading: "Loading…", spotify: "Switch tracks inside the Spotify player. Without a Spotify login it plays 30-second previews." },
-  he: { album: "האלבום של החדר", open: "פתח בשירות", hide: "מזער (המוזיקה תיעצר)", prev: "הרצועה הקודמת", next: "הרצועה הבאה", play: "נגן", pause: "השהה", track: "רצועה", loading: "טוען…", spotify: "מחליפים רצועות בתוך נגן Spotify. בלי התחברות ל-Spotify מתנגנים קטעים של 30 שניות." },
-  ka: { album: "ოთახის ალბომი", open: "სერვისში გახსნა", hide: "ჩაკეცვა (მუსიკა გაჩერდება)", prev: "წინა ტრეკი", next: "შემდეგი ტრეკი", play: "დაკვრა", pause: "პაუზა", track: "ტრეკი", loading: "იტვირთება…", spotify: "ტრეკები Spotify-ის პლეერში იცვლება. Spotify-ში შესვლის გარეშე 30-წამიანი ნაწყვეტები ჟღერს." },
-  "es-MX": { album: "Álbum de la sala", open: "Abrir en el servicio", hide: "Minimizar (la música se detiene)", prev: "Pista anterior", next: "Pista siguiente", play: "Reproducir", pause: "Pausa", track: "Pista", loading: "Cargando…", spotify: "Cambia de pista dentro del reproductor de Spotify. Sin iniciar sesión en Spotify suenan fragmentos de 30 segundos." },
+const TX: Record<Lang, { album: string; open: string; hide: string; prev: string; next: string; play: string; pause: string; track: string; loading: string; spotify: string; together: string; followHost: string; waitHost: string; leadHint: string }> = {
+  uk: { album: "Альбом кімнати", open: "Відкрити в сервісі", hide: "Згорнути (музика зупиниться)", prev: "Попередній трек", next: "Наступний трек", play: "Грати", pause: "Пауза", track: "Трек", loading: "Завантаження…", spotify: "Треки перемикаються в самому плеєрі Spotify. Без входу в Spotify грають 30-секундні уривки.", together: "разом", followHost: "Музику веде {host}: у вас грає той самий трек. Закрийте плеєр, щоб вимкнути її для себе.", waitHost: "Чекаємо, поки {host} увімкне музику.", leadHint: "Ви ведете музику: ваші треки чують усі за столом." },
+  ru: { album: "Альбом комнаты", open: "Открыть в сервисе", hide: "Свернуть (музыка остановится)", prev: "Предыдущий трек", next: "Следующий трек", play: "Играть", pause: "Пауза", track: "Трек", loading: "Загрузка…", spotify: "Треки переключаются в самом плеере Spotify. Без входа в Spotify играют 30-секундные отрывки.", together: "вместе", followHost: "Музыку ведёт {host}: у вас играет тот же трек. Закройте плеер, чтобы выключить её для себя.", waitHost: "Ждём, пока {host} включит музыку.", leadHint: "Вы ведёте музыку: ваши треки слышат все за столом." },
+  en: { album: "Room album", open: "Open in the service", hide: "Minimize (music stops)", prev: "Previous track", next: "Next track", play: "Play", pause: "Pause", track: "Track", loading: "Loading…", spotify: "Switch tracks inside the Spotify player. Without a Spotify login it plays 30-second previews.", together: "together", followHost: "{host} leads the music: you hear the same track. Close the player to turn it off for you.", waitHost: "Waiting for {host} to start the music.", leadHint: "You lead the music: everyone at the table hears your tracks." },
+  he: { album: "האלבום של החדר", open: "פתח בשירות", hide: "מזער (המוזיקה תיעצר)", prev: "הרצועה הקודמת", next: "הרצועה הבאה", play: "נגן", pause: "השהה", track: "רצועה", loading: "טוען…", spotify: "מחליפים רצועות בתוך נגן Spotify. בלי התחברות ל-Spotify מתנגנים קטעים של 30 שניות.", together: "ביחד", followHost: "{host} מוביל/ה את המוזיקה: אצלכם מתנגנת אותה רצועה. סגרו את הנגן כדי לכבות אותה אצלכם.", waitHost: "ממתינים ש-{host} יפעיל/תפעיל את המוזיקה.", leadHint: "אתם מובילים את המוזיקה: כל השולחן שומע את הרצועות שלכם." },
+  ka: { album: "ოთახის ალბომი", open: "სერვისში გახსნა", hide: "ჩაკეცვა (მუსიკა გაჩერდება)", prev: "წინა ტრეკი", next: "შემდეგი ტრეკი", play: "დაკვრა", pause: "პაუზა", track: "ტრეკი", loading: "იტვირთება…", spotify: "ტრეკები Spotify-ის პლეერში იცვლება. Spotify-ში შესვლის გარეშე 30-წამიანი ნაწყვეტები ჟღერს.", together: "ერთად", followHost: "მუსიკას {host} უძღვება: თქვენთან იგივე ტრეკი ჟღერს. დახურეთ პლეერი, რომ თქვენთვის გამორთოთ.", waitHost: "ველოდებით, სანამ {host} მუსიკას ჩართავს.", leadHint: "მუსიკას თქვენ უძღვებით: თქვენს ტრეკებს მაგიდასთან ყველა ისმენს." },
+  "es-MX": { album: "Álbum de la sala", open: "Abrir en el servicio", hide: "Minimizar (la música se detiene)", prev: "Pista anterior", next: "Pista siguiente", play: "Reproducir", pause: "Pausa", track: "Pista", loading: "Cargando…", spotify: "Cambia de pista dentro del reproductor de Spotify. Sin iniciar sesión en Spotify suenan fragmentos de 30 segundos.", together: "juntos", followHost: "{host} dirige la música: oyes la misma pista. Cierra el reproductor para apagarla solo para ti.", waitHost: "Esperando a que {host} ponga la música.", leadHint: "Tú diriges la música: toda la mesa oye tus pistas." },
 };
 
 // ---- YouTube IFrame API (loaded once, only when a room album is opened)
 type YTPlayer = {
   nextVideo(): void; previousVideo(): void; playVideo(): void; pauseVideo(): void; playVideoAt(i: number): void;
   getPlaylist(): string[] | null; getPlaylistIndex(): number; getVideoData(): { title?: string }; destroy(): void;
+  getCurrentTime(): number; getPlayerState(): number; seekTo(seconds: number, allowSeekAhead: boolean): void;
 };
 type YTNamespace = { Player: new (el: HTMLElement, opts: Record<string, unknown>) => YTPlayer; PlayerState: { PLAYING: number } };
 declare global { interface Window { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => void } }
@@ -36,16 +37,29 @@ function loadYouTube(): Promise<YTNamespace> {
   return ytLoading;
 }
 
-function YouTubeAlbum({ listId, tx }: { listId: string; tx: (typeof TX)["en"] }) {
+type Mode = "solo" | "lead" | "follow";
+const YT_PLAYING = 1, YT_PAUSED = 2, YT_BUFFERING = 3;
+
+function YouTubeAlbum({ listId, tx, mode, musicNow, onLead, hostName }: {
+  listId: string; tx: (typeof TX)["en"]; mode: Mode; musicNow: MusicNow | null | undefined;
+  /** Host only: report what everyone should hear. */
+  onLead?: (m: { index: number; position: number; paused: boolean }) => void;
+  hostName: string;
+}) {
   const mount = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
+  const ready = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [title, setTitle] = useState("");
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(0);
+  const lead = useRef(onLead);
+  lead.current = onLead;
+  const lastReported = useRef("");
 
   useEffect(() => {
     let cancelled = false;
+    let reportTimer: number | undefined;
     const el = document.createElement("div");
     mount.current?.appendChild(el);
     const sync = () => {
@@ -60,17 +74,66 @@ function YouTubeAlbum({ listId, tx }: { listId: string; tx: (typeof TX)["en"] })
       player.current = new YT.Player(el, {
         host: "https://www.youtube-nocookie.com",
         width: "100%", height: "100%",
-        playerVars: { listType: "playlist", list: listId, autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, loop: 1 },
+        // A follower waits for the host's position instead of starting track 1 on its own.
+        playerVars: { listType: "playlist", list: listId, autoplay: mode === "follow" ? 0 : 1, playsinline: 1, rel: 0, modestbranding: 1, loop: 1 },
         events: {
-          onReady: sync,
-          onStateChange: (e: { data: number }) => { setPlaying(e.data === YT.PlayerState.PLAYING); sync(); },
+          onReady: () => { ready.current = true; sync(); },
+          onStateChange: (e: { data: number }) => {
+            setPlaying(e.data === YT.PlayerState.PLAYING);
+            sync();
+            if (mode !== "lead" || (e.data !== YT_PLAYING && e.data !== YT_PAUSED)) return;
+            // The host's play / pause / track change (or the next track starting by itself) goes to everyone.
+            window.clearTimeout(reportTimer);
+            reportTimer = window.setTimeout(() => {
+              const p = player.current;
+              if (!p) return;
+              const m = { index: Math.max(0, p.getPlaylistIndex() ?? 0), position: Math.max(0, p.getCurrentTime()), paused: e.data === YT_PAUSED };
+              const key = `${m.index}:${m.paused}:${Math.round(m.position)}`;
+              if (key !== lastReported.current) { lastReported.current = key; lead.current?.(m); }
+            }, 350);
+          },
         },
       });
     });
-    return () => { cancelled = true; player.current?.destroy(); player.current = null; el.remove(); };
-  }, [listId]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(reportTimer);
+      ready.current = false;
+      player.current?.destroy();
+      player.current = null;
+      el.remove();
+    };
+  }, [listId, mode]);
+
+  // Followers: keep to the host's track and position (checked every second).
+  const target = useRef<{ m: MusicNow; at: number } | null>(null);
+  useEffect(() => {
+    if (musicNow) target.current = { m: musicNow, at: Date.now() };
+  }, [musicNow]);
+  useEffect(() => {
+    if (mode !== "follow") return;
+    const id = window.setInterval(() => {
+      const p = player.current, t = target.current;
+      if (!p || !ready.current || !t) return;
+      const { m, at } = t;
+      const expected = m.position + (m.paused ? 0 : (m.ageMs + Date.now() - at) / 1000);
+      if ((p.getPlaylistIndex() ?? -1) !== m.index) {
+        p.playVideoAt(m.index);
+        return;
+      }
+      const state = p.getPlayerState();
+      if (m.paused) {
+        if (state === YT_PLAYING || state === YT_BUFFERING) p.pauseVideo();
+      } else if (state !== YT_PLAYING && state !== YT_BUFFERING) {
+        p.playVideo();
+      }
+      if (state !== YT_BUFFERING && Math.abs(p.getCurrentTime() - expected) > 2.5) p.seekTo(expected, true);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [mode]);
 
   const p = () => player.current;
+  const controls = mode !== "follow";
   return (
     <>
       <div ref={mount} className="aspect-video w-full overflow-hidden rounded-md bg-black [&>iframe]:h-full [&>iframe]:w-full" />
@@ -78,12 +141,21 @@ function YouTubeAlbum({ listId, tx }: { listId: string; tx: (typeof TX)["en"] })
         <div className="text-muted-foreground">{count ? `${tx.track} ${index + 1} / ${count}` : tx.loading}</div>
         <div className="font-semibold line-clamp-2" data-testid="text-album-track">{title}</div>
       </div>
-      <div className="mt-2 flex items-center justify-center gap-2">
-        <button type="button" onClick={() => p()?.previousVideo()} aria-label={tx.prev} title={tx.prev} className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted" data-testid="button-album-prev"><SkipBack className="h-4 w-4" /></button>
-        <button type="button" onClick={() => (playing ? p()?.pauseVideo() : p()?.playVideo())} aria-label={playing ? tx.pause : tx.play} title={playing ? tx.pause : tx.play} className="h-11 w-11 grid place-items-center rounded-full gold-btn" data-testid="button-album-play">{playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}</button>
-        <button type="button" onClick={() => p()?.nextVideo()} aria-label={tx.next} title={tx.next} className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted" data-testid="button-album-next"><SkipForward className="h-4 w-4" /></button>
-      </div>
-      {count > 1 && (
+      {mode === "follow" ? (
+        <p className="mt-2 rounded-md bg-primary/10 px-2.5 py-2 text-xs text-primary" data-testid="text-album-follow">
+          {musicNow ? tx.followHost.replace("{host}", hostName) : tx.waitHost.replace("{host}", hostName)}
+        </p>
+      ) : mode === "lead" ? (
+        <p className="mt-2 text-[11px] text-muted-foreground">{tx.leadHint}</p>
+      ) : null}
+      {controls && (
+        <div className="mt-2 flex items-center justify-center gap-2">
+          <button type="button" onClick={() => p()?.previousVideo()} aria-label={tx.prev} title={tx.prev} className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted" data-testid="button-album-prev"><SkipBack className="h-4 w-4" /></button>
+          <button type="button" onClick={() => (playing ? p()?.pauseVideo() : p()?.playVideo())} aria-label={playing ? tx.pause : tx.play} title={playing ? tx.pause : tx.play} className="h-11 w-11 grid place-items-center rounded-full gold-btn" data-testid="button-album-play">{playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}</button>
+          <button type="button" onClick={() => p()?.nextVideo()} aria-label={tx.next} title={tx.next} className="h-9 w-9 grid place-items-center rounded-full border border-border hover:bg-muted" data-testid="button-album-next"><SkipForward className="h-4 w-4" /></button>
+        </div>
+      )}
+      {controls && count > 1 && (
         <div className="mt-2 flex max-h-20 flex-wrap gap-1 overflow-y-auto">
           {Array.from({ length: count }, (_, i) => (
             <button key={i} type="button" onClick={() => p()?.playVideoAt(i)} aria-label={`${tx.track} ${i + 1}`}
@@ -124,15 +196,29 @@ function SpotifyAlbum({ id, tx }: { id: string; tx: (typeof TX)["en"] }) {
  * The album the VIP host attached to the room. Each player opens it and switches tracks
  * on their own device; minimizing removes the player, which stops the music.
  */
-export function AlbumPlayer({ album }: { album: MusicAlbum }) {
+export function AlbumPlayer({ album, musicNow, roomId, isHost, hostName }: {
+  album: MusicAlbum; musicNow?: MusicNow | null; roomId: number; isHost: boolean; hostName: string;
+}) {
   const { lang } = useI18n();
   const tx = TX[lang] ?? TX.en;
   const [open, setOpen] = useState(false);
+  const setMusic = useSetRoomMusic();
+  const shared = !!album.shared && album.provider === "youtube";
+  const mode: Mode = !shared ? "solo" : isHost ? "lead" : "follow";
+  const lead = (m: { index: number; position: number; paused: boolean }) => setMusic.mutate({ roomId, data: m });
 
   useEffect(() => {
     suppressWinterMusic(open);
     return () => suppressWinterMusic(false);
   }, [open]);
+
+  const close = () => {
+    // The host closing the player pauses the music for everyone.
+    if (mode === "lead" && musicNow && !musicNow.paused) {
+      lead({ index: musicNow.index, position: musicNow.position + musicNow.ageMs / 1000, paused: true });
+    }
+    setOpen(false);
+  };
 
   if (!open) {
     return (
@@ -140,7 +226,7 @@ export function AlbumPlayer({ album }: { album: MusicAlbum }) {
         className="fixed bottom-24 start-3 lg:bottom-5 lg:start-5 z-40 h-11 pl-3 pr-4 rounded-full flex items-center gap-2 border border-primary/50 bg-card/90 text-sm font-semibold shadow-lg backdrop-blur hover:bg-card"
         data-testid="button-album-open">
         <Disc3 className="h-5 w-5 text-primary animate-[spin_4s_linear_infinite] motion-reduce:animate-none" />
-        {tx.album}
+        {tx.album}{shared && <span className="text-xs font-normal text-primary">· {tx.together}</span>}
       </button>
     );
   }
@@ -148,11 +234,11 @@ export function AlbumPlayer({ album }: { album: MusicAlbum }) {
     <div className="fixed bottom-24 start-3 lg:bottom-5 lg:start-5 z-40 w-[min(320px,calc(100vw-1.5rem))] rounded-xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur" data-testid="panel-album">
       <div className="mb-2 flex items-center gap-2">
         <Disc3 className="h-4 w-4 text-primary" />
-        <span className="flex-1 font-display text-sm">{tx.album}</span>
+        <span className="flex-1 font-display text-sm">{tx.album}{shared && <span className="ms-1 text-xs font-sans text-primary">· {tx.together}</span>}</span>
         <a href={album.url} target="_blank" rel="noopener noreferrer" aria-label={tx.open} title={tx.open} className="h-7 w-7 grid place-items-center rounded hover:bg-muted"><ExternalLink className="h-3.5 w-3.5" /></a>
-        <button type="button" onClick={() => setOpen(false)} aria-label={tx.hide} title={tx.hide} className="h-7 w-7 grid place-items-center rounded hover:bg-muted" data-testid="button-album-close"><X className="h-4 w-4" /></button>
+        <button type="button" onClick={close} aria-label={tx.hide} title={tx.hide} className="h-7 w-7 grid place-items-center rounded hover:bg-muted" data-testid="button-album-close"><X className="h-4 w-4" /></button>
       </div>
-      {album.provider === "youtube" && <YouTubeAlbum listId={album.id} tx={tx} />}
+      {album.provider === "youtube" && <YouTubeAlbum listId={album.id} tx={tx} mode={mode} musicNow={musicNow} onLead={mode === "lead" ? lead : undefined} hostName={hostName} />}
       {album.provider === "soundcloud" && <SoundCloudAlbum url={album.url} tx={tx} />}
       {album.provider === "spotify" && <SpotifyAlbum id={album.id} tx={tx} />}
     </div>

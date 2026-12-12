@@ -126,7 +126,7 @@ export default function Game() {
 
   return (
     <div className="mx-auto max-w-[1460px] px-2 sm:px-4 py-3">
-      {g.musicAlbum && <AlbumPlayer album={g.musicAlbum} />}
+      {g.musicAlbum && <AlbumPlayer album={g.musicAlbum} musicNow={g.musicNow} roomId={roomId} isHost={!!me && me.id === g.musicAlbum.hostPlayerId} hostName={g.room.hostUsername} />}
       {/* Rentoria-style Top Action Strip right above the board */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 mb-2.5">
         <div className="flex w-full sm:w-auto sm:flex-1 items-center gap-2.5 min-w-0">

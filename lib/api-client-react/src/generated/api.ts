@@ -53,6 +53,8 @@ import type {
   LoanActionInput,
   LobbyOverview,
   ModerationLog,
+  MusicNow,
+  MusicNowInput,
   PlayerModerationInput,
   PlayerProfile,
   PlayerProfileUpdate,
@@ -2825,6 +2827,79 @@ export const useEndTurn = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getEndTurnMutationOptions(options), queryClient);
+    }
+
+export const getSetRoomMusicUrl = (roomId: number,) => {
+
+
+
+
+  return `/api/rooms/${roomId}/music`
+}
+
+/**
+ * @summary The host of a shared-album room reports the track and position everyone should hear
+ */
+export const setRoomMusic = async (roomId: number,
+    musicNowInput: MusicNowInput, options?: Parameters<typeof customFetch>[1]): Promise<MusicNow> => {
+
+  return customFetch<MusicNow>(getSetRoomMusicUrl(roomId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(musicNowInput)
+  }
+);}
+
+
+
+
+
+export const getSetRoomMusicMutationKey = () => ['setRoomMusic'] as const;
+
+export const getSetRoomMusicMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRoomMusic>>, TError,SetRoomMusicMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setRoomMusic>>, TError,SetRoomMusicMutationVariables, TContext> => {
+
+const mutationKey = getSetRoomMusicMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setRoomMusic>>, SetRoomMusicMutationVariables> = (props) => {
+          const {roomId,data} = props ?? {};
+
+          return  setRoomMusic(roomId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetRoomMusicMutationResult = NonNullable<Awaited<ReturnType<typeof setRoomMusic>>>
+    export type SetRoomMusicMutationBody = BodyType<MusicNowInput>
+    export type SetRoomMusicMutationError = ErrorType<unknown>
+    export type SetRoomMusicMutationVariables = {roomId: number;data: BodyType<MusicNowInput>}
+
+    /** @summary The host of a shared-album room reports the track and position everyone should hear */
+export const useSetRoomMusic = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRoomMusic>>, TError,SetRoomMusicMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setRoomMusic>>,
+        TError,
+        SetRoomMusicMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetRoomMusicMutationOptions(options), queryClient);
     }
 
 export const getSendChatMessageUrl = (roomId: number,) => {

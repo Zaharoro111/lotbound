@@ -685,6 +685,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/GameState"
 
+  /rooms/{roomId}/music:
+    post:
+      operationId: setRoomMusic
+      tags: [rooms]
+      summary: The host of a shared-album room reports the track and position everyone should hear
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MusicNowInput"
+      responses:
+        "200":
+          description: Stored playback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MusicNow"
+
   /rooms/{roomId}/chat:
     post:
       operationId: sendChatMessage
@@ -1839,6 +1864,9 @@ components:
           type: string
           maxLength: 300
           description: VIP only. Link to a YouTube / YouTube Music playlist, a Spotify album or playlist, or a SoundCloud set.
+        musicShared:
+          type: boolean
+          description: true = the host plays the album for everyone (YouTube only); false = each player plays it alone.
 
     MusicAlbum:
       type: object
@@ -1851,6 +1879,42 @@ components:
           type: string
         url:
           type: string
+        shared:
+          type: boolean
+        hostPlayerId:
+          type: integer
+          description: Account id of the room host, who leads a shared album.
+
+    MusicNow:
+      type: object
+      required: [index, position, paused, ageMs]
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        position:
+          type: number
+          minimum: 0
+        paused:
+          type: boolean
+        ageMs:
+          type: integer
+          description: Milliseconds since the host reported this position.
+
+    MusicNowInput:
+      type: object
+      required: [index, position, paused]
+      properties:
+        index:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        position:
+          type: number
+          minimum: 0
+          maximum: 86400
+        paused:
+          type: boolean
 
     RoomJoinInput:
       type: object
@@ -2160,6 +2224,11 @@ components:
           description: Album the VIP host attached to the room, or null.
           oneOf:
             - $ref: "#/components/schemas/MusicAlbum"
+            - type: "null"
+        musicNow:
+          description: For a shared album, what the host is playing, or null.
+          oneOf:
+            - $ref: "#/components/schemas/MusicNow"
             - type: "null"
         pendingCharge:
           oneOf:

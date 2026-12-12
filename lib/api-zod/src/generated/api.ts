@@ -457,8 +457,13 @@ export const CreateRoomBody = zod.object({
   "creditLimit": zod.int().min(createRoomBodyCreditLimitMin).max(createRoomBodyCreditLimitMax).optional(),
   "turnTimerSec": zod.int().min(createRoomBodyTurnTimerSecMin).max(createRoomBodyTurnTimerSecMax).optional(),
   "botCount": zod.int().min(createRoomBodyBotCountMin).max(createRoomBodyBotCountMax).optional(),
-  "musicAlbumUrl": zod.string().max(createRoomBodyMusicAlbumUrlMax).optional().describe('VIP only. Link to a YouTube / YouTube Music playlist, a Spotify album or playlist, or a SoundCloud set.')
+  "musicAlbumUrl": zod.string().max(createRoomBodyMusicAlbumUrlMax).optional().describe('VIP only. Link to a YouTube / YouTube Music playlist, a Spotify album or playlist, or a SoundCloud set.'),
+  "musicShared": zod.boolean().optional().describe('true = the host plays the album for everyone (YouTube only); false = each player plays it alone.')
 })
+
+export const createRoomResponseMusicNowOneIndexMin = 0;
+
+export const createRoomResponseMusicNowOnePositionMin = 0;
 
 export const createRoomResponsePendingChargeOneAmountMin = 0;
 
@@ -532,8 +537,16 @@ export const CreateRoomResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(createRoomResponseMusicNowOneIndexMin),
+  "position": zod.number().min(createRoomResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(createRoomResponsePendingChargeOneAmountMin),
@@ -612,6 +625,10 @@ export const GetRoomStateParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
 
+export const getRoomStateResponseMusicNowOneIndexMin = 0;
+
+export const getRoomStateResponseMusicNowOnePositionMin = 0;
+
 export const getRoomStateResponsePendingChargeOneAmountMin = 0;
 
 export const getRoomStateResponseJackpotPoolMin = 0;
@@ -684,8 +701,16 @@ export const GetRoomStateResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(getRoomStateResponseMusicNowOneIndexMin),
+  "position": zod.number().min(getRoomStateResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(getRoomStateResponsePendingChargeOneAmountMin),
@@ -766,6 +791,10 @@ export const JoinRoomBody = zod.object({
   "password": zod.string().optional()
 })
 
+export const joinRoomResponseMusicNowOneIndexMin = 0;
+
+export const joinRoomResponseMusicNowOnePositionMin = 0;
+
 export const joinRoomResponsePendingChargeOneAmountMin = 0;
 
 export const joinRoomResponseJackpotPoolMin = 0;
@@ -838,8 +867,16 @@ export const JoinRoomResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(joinRoomResponseMusicNowOneIndexMin),
+  "position": zod.number().min(joinRoomResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(joinRoomResponsePendingChargeOneAmountMin),
@@ -905,6 +942,10 @@ export const JoinRoomResponse = zod.object({
 export const StartRoomParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const startRoomResponseMusicNowOneIndexMin = 0;
+
+export const startRoomResponseMusicNowOnePositionMin = 0;
 
 export const startRoomResponsePendingChargeOneAmountMin = 0;
 
@@ -978,8 +1019,16 @@ export const StartRoomResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(startRoomResponseMusicNowOneIndexMin),
+  "position": zod.number().min(startRoomResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(startRoomResponsePendingChargeOneAmountMin),
@@ -1045,6 +1094,10 @@ export const StartRoomResponse = zod.object({
 export const RollDiceParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const rollDiceResponseMusicNowOneIndexMin = 0;
+
+export const rollDiceResponseMusicNowOnePositionMin = 0;
 
 export const rollDiceResponsePendingChargeOneAmountMin = 0;
 
@@ -1118,8 +1171,16 @@ export const RollDiceResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(rollDiceResponseMusicNowOneIndexMin),
+  "position": zod.number().min(rollDiceResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(rollDiceResponsePendingChargeOneAmountMin),
@@ -1195,6 +1256,10 @@ export const ChooseEventCardBody = zod.object({
   "slot": zod.int().min(chooseEventCardBodySlotMin).max(chooseEventCardBodySlotMax)
 })
 
+export const chooseEventCardResponseMusicNowOneIndexMin = 0;
+
+export const chooseEventCardResponseMusicNowOnePositionMin = 0;
+
 export const chooseEventCardResponsePendingChargeOneAmountMin = 0;
 
 export const chooseEventCardResponseJackpotPoolMin = 0;
@@ -1267,8 +1332,16 @@ export const ChooseEventCardResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(chooseEventCardResponseMusicNowOneIndexMin),
+  "position": zod.number().min(chooseEventCardResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(chooseEventCardResponsePendingChargeOneAmountMin),
@@ -1334,6 +1407,10 @@ export const ChooseEventCardResponse = zod.object({
 export const PayLandingChargeParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const payLandingChargeResponseMusicNowOneIndexMin = 0;
+
+export const payLandingChargeResponseMusicNowOnePositionMin = 0;
 
 export const payLandingChargeResponsePendingChargeOneAmountMin = 0;
 
@@ -1407,8 +1484,16 @@ export const PayLandingChargeResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(payLandingChargeResponseMusicNowOneIndexMin),
+  "position": zod.number().min(payLandingChargeResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(payLandingChargeResponsePendingChargeOneAmountMin),
@@ -1474,6 +1559,10 @@ export const PayLandingChargeResponse = zod.object({
 export const DeclareBankruptcyParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const declareBankruptcyResponseMusicNowOneIndexMin = 0;
+
+export const declareBankruptcyResponseMusicNowOnePositionMin = 0;
 
 export const declareBankruptcyResponsePendingChargeOneAmountMin = 0;
 
@@ -1547,8 +1636,16 @@ export const DeclareBankruptcyResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(declareBankruptcyResponseMusicNowOneIndexMin),
+  "position": zod.number().min(declareBankruptcyResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(declareBankruptcyResponsePendingChargeOneAmountMin),
@@ -1614,6 +1711,10 @@ export const DeclareBankruptcyResponse = zod.object({
 export const BuyPropertyParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const buyPropertyResponseMusicNowOneIndexMin = 0;
+
+export const buyPropertyResponseMusicNowOnePositionMin = 0;
 
 export const buyPropertyResponsePendingChargeOneAmountMin = 0;
 
@@ -1687,8 +1788,16 @@ export const BuyPropertyResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(buyPropertyResponseMusicNowOneIndexMin),
+  "position": zod.number().min(buyPropertyResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(buyPropertyResponsePendingChargeOneAmountMin),
@@ -1765,6 +1874,10 @@ export const PlaceCasinoBetBody = zod.object({
   "color": zod.enum(['red', 'black', 'green'])
 })
 
+export const placeCasinoBetResponseMusicNowOneIndexMin = 0;
+
+export const placeCasinoBetResponseMusicNowOnePositionMin = 0;
+
 export const placeCasinoBetResponsePendingChargeOneAmountMin = 0;
 
 export const placeCasinoBetResponseJackpotPoolMin = 0;
@@ -1837,8 +1950,16 @@ export const PlaceCasinoBetResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(placeCasinoBetResponseMusicNowOneIndexMin),
+  "position": zod.number().min(placeCasinoBetResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(placeCasinoBetResponsePendingChargeOneAmountMin),
@@ -1904,6 +2025,10 @@ export const PlaceCasinoBetResponse = zod.object({
 export const DeclinePropertyParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const declinePropertyResponseMusicNowOneIndexMin = 0;
+
+export const declinePropertyResponseMusicNowOnePositionMin = 0;
 
 export const declinePropertyResponsePendingChargeOneAmountMin = 0;
 
@@ -1977,8 +2102,16 @@ export const DeclinePropertyResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(declinePropertyResponseMusicNowOneIndexMin),
+  "position": zod.number().min(declinePropertyResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(declinePropertyResponsePendingChargeOneAmountMin),
@@ -2053,6 +2186,10 @@ export const PlaceAuctionBidBody = zod.object({
   "amount": zod.int().min(placeAuctionBidBodyAmountMin)
 })
 
+export const placeAuctionBidResponseMusicNowOneIndexMin = 0;
+
+export const placeAuctionBidResponseMusicNowOnePositionMin = 0;
+
 export const placeAuctionBidResponsePendingChargeOneAmountMin = 0;
 
 export const placeAuctionBidResponseJackpotPoolMin = 0;
@@ -2125,8 +2262,16 @@ export const PlaceAuctionBidResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(placeAuctionBidResponseMusicNowOneIndexMin),
+  "position": zod.number().min(placeAuctionBidResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(placeAuctionBidResponsePendingChargeOneAmountMin),
@@ -2192,6 +2337,10 @@ export const PlaceAuctionBidResponse = zod.object({
 export const ResolveAuctionParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const resolveAuctionResponseMusicNowOneIndexMin = 0;
+
+export const resolveAuctionResponseMusicNowOnePositionMin = 0;
 
 export const resolveAuctionResponsePendingChargeOneAmountMin = 0;
 
@@ -2265,8 +2414,16 @@ export const ResolveAuctionResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(resolveAuctionResponseMusicNowOneIndexMin),
+  "position": zod.number().min(resolveAuctionResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(resolveAuctionResponsePendingChargeOneAmountMin),
@@ -2342,6 +2499,10 @@ export const BuildHouseBody = zod.object({
   "tileIndex": zod.int().min(buildHouseBodyTileIndexMin).max(buildHouseBodyTileIndexMax)
 })
 
+export const buildHouseResponseMusicNowOneIndexMin = 0;
+
+export const buildHouseResponseMusicNowOnePositionMin = 0;
+
 export const buildHouseResponsePendingChargeOneAmountMin = 0;
 
 export const buildHouseResponseJackpotPoolMin = 0;
@@ -2414,8 +2575,16 @@ export const BuildHouseResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(buildHouseResponseMusicNowOneIndexMin),
+  "position": zod.number().min(buildHouseResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(buildHouseResponsePendingChargeOneAmountMin),
@@ -2527,6 +2696,10 @@ export const UpdateRoomEconomyBody = zod.object({
 }),zod.null()]).optional()
 })
 
+export const updateRoomEconomyResponseMusicNowOneIndexMin = 0;
+
+export const updateRoomEconomyResponseMusicNowOnePositionMin = 0;
+
 export const updateRoomEconomyResponsePendingChargeOneAmountMin = 0;
 
 export const updateRoomEconomyResponseJackpotPoolMin = 0;
@@ -2599,8 +2772,16 @@ export const UpdateRoomEconomyResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(updateRoomEconomyResponseMusicNowOneIndexMin),
+  "position": zod.number().min(updateRoomEconomyResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(updateRoomEconomyResponsePendingChargeOneAmountMin),
@@ -2676,6 +2857,10 @@ export const ToggleMortgageBody = zod.object({
   "tileIndex": zod.int().min(toggleMortgageBodyTileIndexMin).max(toggleMortgageBodyTileIndexMax)
 })
 
+export const toggleMortgageResponseMusicNowOneIndexMin = 0;
+
+export const toggleMortgageResponseMusicNowOnePositionMin = 0;
+
 export const toggleMortgageResponsePendingChargeOneAmountMin = 0;
 
 export const toggleMortgageResponseJackpotPoolMin = 0;
@@ -2748,8 +2933,16 @@ export const ToggleMortgageResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(toggleMortgageResponseMusicNowOneIndexMin),
+  "position": zod.number().min(toggleMortgageResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(toggleMortgageResponsePendingChargeOneAmountMin),
@@ -2824,6 +3017,10 @@ export const TakeBankLoanBody = zod.object({
   "amount": zod.int().min(takeBankLoanBodyAmountMin)
 })
 
+export const takeBankLoanResponseMusicNowOneIndexMin = 0;
+
+export const takeBankLoanResponseMusicNowOnePositionMin = 0;
+
 export const takeBankLoanResponsePendingChargeOneAmountMin = 0;
 
 export const takeBankLoanResponseJackpotPoolMin = 0;
@@ -2896,8 +3093,16 @@ export const TakeBankLoanResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(takeBankLoanResponseMusicNowOneIndexMin),
+  "position": zod.number().min(takeBankLoanResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(takeBankLoanResponsePendingChargeOneAmountMin),
@@ -2972,6 +3177,10 @@ export const RepayBankLoanBody = zod.object({
   "amount": zod.int().min(repayBankLoanBodyAmountMin)
 })
 
+export const repayBankLoanResponseMusicNowOneIndexMin = 0;
+
+export const repayBankLoanResponseMusicNowOnePositionMin = 0;
+
 export const repayBankLoanResponsePendingChargeOneAmountMin = 0;
 
 export const repayBankLoanResponseJackpotPoolMin = 0;
@@ -3044,8 +3253,16 @@ export const RepayBankLoanResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(repayBankLoanResponseMusicNowOneIndexMin),
+  "position": zod.number().min(repayBankLoanResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(repayBankLoanResponsePendingChargeOneAmountMin),
@@ -3126,6 +3343,10 @@ export const CreateTradeOfferBody = zod.object({
   "requestTileIndices": zod.array(zod.int())
 })
 
+export const createTradeOfferResponseMusicNowOneIndexMin = 0;
+
+export const createTradeOfferResponseMusicNowOnePositionMin = 0;
+
 export const createTradeOfferResponsePendingChargeOneAmountMin = 0;
 
 export const createTradeOfferResponseJackpotPoolMin = 0;
@@ -3198,8 +3419,16 @@ export const CreateTradeOfferResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(createTradeOfferResponseMusicNowOneIndexMin),
+  "position": zod.number().min(createTradeOfferResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(createTradeOfferResponsePendingChargeOneAmountMin),
@@ -3270,6 +3499,10 @@ export const RespondTradeOfferParams = zod.object({
 export const RespondTradeOfferBody = zod.object({
   "accept": zod.boolean()
 })
+
+export const respondTradeOfferResponseMusicNowOneIndexMin = 0;
+
+export const respondTradeOfferResponseMusicNowOnePositionMin = 0;
 
 export const respondTradeOfferResponsePendingChargeOneAmountMin = 0;
 
@@ -3343,8 +3576,16 @@ export const RespondTradeOfferResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(respondTradeOfferResponseMusicNowOneIndexMin),
+  "position": zod.number().min(respondTradeOfferResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(respondTradeOfferResponsePendingChargeOneAmountMin),
@@ -3410,6 +3651,10 @@ export const RespondTradeOfferResponse = zod.object({
 export const EndTurnParams = zod.object({
   "roomId": zod.coerce.number().int()
 })
+
+export const endTurnResponseMusicNowOneIndexMin = 0;
+
+export const endTurnResponseMusicNowOnePositionMin = 0;
 
 export const endTurnResponsePendingChargeOneAmountMin = 0;
 
@@ -3483,8 +3728,16 @@ export const EndTurnResponse = zod.object({
   "musicAlbum": zod.union([zod.object({
   "provider": zod.enum(['youtube', 'spotify', 'soundcloud']),
   "id": zod.string(),
-  "url": zod.string()
+  "url": zod.string(),
+  "shared": zod.boolean().optional(),
+  "hostPlayerId": zod.int().optional().describe('Account id of the room host, who leads a shared album.')
 }),zod.null()]).optional().describe('Album the VIP host attached to the room, or null.'),
+  "musicNow": zod.union([zod.object({
+  "index": zod.int().min(endTurnResponseMusicNowOneIndexMin),
+  "position": zod.number().min(endTurnResponseMusicNowOnePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
+}),zod.null()]).optional().describe('For a shared album, what the host is playing, or null.'),
   "pendingCharge": zod.union([zod.object({
   "type": zod.enum(['rent', 'tax']),
   "amount": zod.int().min(endTurnResponsePendingChargeOneAmountMin),
@@ -3541,6 +3794,41 @@ export const EndTurnResponse = zod.object({
   "isDeleted": zod.boolean(),
   "createdAt": zod.string()
 }))
+})
+
+
+/**
+ * @summary The host of a shared-album room reports the track and position everyone should hear
+ */
+export const SetRoomMusicParams = zod.object({
+  "roomId": zod.coerce.number().int()
+})
+
+export const setRoomMusicBodyIndexMin = 0;
+export const setRoomMusicBodyIndexMax = 5000;
+
+export const setRoomMusicBodyPositionMin = 0;
+export const setRoomMusicBodyPositionMax = 86400;
+
+
+
+export const SetRoomMusicBody = zod.object({
+  "index": zod.int().min(setRoomMusicBodyIndexMin).max(setRoomMusicBodyIndexMax),
+  "position": zod.number().min(setRoomMusicBodyPositionMin).max(setRoomMusicBodyPositionMax),
+  "paused": zod.boolean()
+})
+
+export const setRoomMusicResponseIndexMin = 0;
+
+export const setRoomMusicResponsePositionMin = 0;
+
+
+
+export const SetRoomMusicResponse = zod.object({
+  "index": zod.int().min(setRoomMusicResponseIndexMin),
+  "position": zod.number().min(setRoomMusicResponsePositionMin),
+  "paused": zod.boolean(),
+  "ageMs": zod.int().describe('Milliseconds since the host reported this position.')
 })
 
 

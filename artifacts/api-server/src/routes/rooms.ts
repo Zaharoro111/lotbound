@@ -8,6 +8,7 @@ import {
   playersTable,
   type RoomRow,
   type StoredRoomState,
+  type StoredMusicNow,
   type StoredGamePlayer,
   tournamentWinsTable,
 } from "@workspace/db";
@@ -69,6 +70,9 @@ import {
   EndTurnParams,
   EndTurnResponse,
   SendChatMessageParams,
+  SetRoomMusicParams,
+  SetRoomMusicBody,
+  SetRoomMusicResponse,
   SendChatMessageBody,
   SendChatMessageResponse,
 } from "@workspace/api-zod";
@@ -151,6 +155,10 @@ function serializeRoomSummary(room: RoomRow, viewerPlayerId?: number) {
 /** Chat messages sent with each room update; older ones stay in the database. */
 const CHAT_HISTORY_LIMIT = 100;
 
+function serializeMusicNow(m: StoredMusicNow) {
+  return { index: m.index, position: m.position, paused: m.paused, ageMs: Math.max(0, Date.now() - Date.parse(m.updatedAt)) };
+}
+
 async function buildGameStatePayload(room: RoomRow) {
   const messages = (
     await db
@@ -184,7 +192,8 @@ async function buildGameStatePayload(room: RoomRow) {
     matchStartedAt: state.matchStartedAt ?? room.createdAt.toISOString(),
     finishedAt: room.finishedAt ? room.finishedAt.toISOString() : null,
     winnerNetWorth: room.winnerNetWorth ?? null,
-    musicAlbum: state.musicAlbum ?? null,
+    musicAlbum: state.musicAlbum ? { ...state.musicAlbum, shared: state.musicAlbum.shared ?? false, hostPlayerId: room.hostPlayerId } : null,
+    musicNow: state.musicAlbum?.shared && room.musicNow ? serializeMusicNow(room.musicNow) : null,
     pendingCharge: charge && currentPlayer
       ? {
           ...charge,
@@ -508,6 +517,7 @@ router.post("/rooms", async (req, res): Promise<void> => {
     roomMode = "classic",
     botCount = 0,
     musicAlbumUrl,
+    musicShared = false,
   } = parsed.data;
   let musicAlbum: MusicAlbum | undefined;
   if (musicAlbumUrl?.trim()) {
@@ -519,6 +529,13 @@ router.post("/rooms", async (req, res): Promise<void> => {
     if (!musicAlbum) {
       res.status(400).json({ error: "Посилання на альбом не підходить: потрібен плейлист YouTube / YouTube Music, альбом чи плейлист Spotify або сет SoundCloud" });
       return;
+    }
+    if (musicShared) {
+      if (musicAlbum.provider !== "youtube") {
+        res.status(400).json({ error: "Спільна музика для всіх працює лише з плейлистами YouTube / YouTube Music" });
+        return;
+      }
+      musicAlbum.shared = true;
     }
   }
   const modeRules = MODE_RULES[roomMode];
@@ -1683,6 +1700,34 @@ router.post("/rooms/:roomId/end-turn", async (req, res): Promise<void> => {
 
   const updated = await saveRoomState(room, state);
   res.json(EndTurnResponse.parse(await buildGameStatePayload(updated)));
+});
+
+router.post("/rooms/:roomId/music", async (req, res): Promise<void> => {
+  const player = await getActivePlayer(req, res);
+  const params = SetRoomMusicParams.safeParse(req.params);
+  const body = SetRoomMusicBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: "Invalid music state" });
+    return;
+  }
+  const [room] = await db.select().from(roomsTable).where(eq(roomsTable.id, params.data.roomId));
+  if (!room) {
+    res.status(404).json({ error: "Room not found" });
+    return;
+  }
+  if (!room.stateJson.musicAlbum?.shared) {
+    res.status(409).json({ error: "This room has no shared album" });
+    return;
+  }
+  if (room.hostPlayerId !== player.id) {
+    res.status(403).json({ error: "Only the host leads the shared music" });
+    return;
+  }
+  const musicNow: StoredMusicNow = { ...body.data, updatedAt: new Date().toISOString() };
+  // Only this column changes, so concurrent game moves (which rewrite stateJson) never undo it.
+  await db.update(roomsTable).set({ musicNow }).where(eq(roomsTable.id, room.id));
+  notifyRoomChanged(room.id);
+  res.json(SetRoomMusicResponse.parse(serializeMusicNow(musicNow)));
 });
 
 router.post("/rooms/:roomId/chat", async (req, res): Promise<void> => {

@@ -10,6 +10,8 @@ export type MusicAlbum = {
   id: string;
   /** Canonical link to the album, rebuilt from the id. */
   url: string;
+  /** true: the host plays it for everyone (YouTube only); otherwise each player alone. */
+  shared?: boolean;
 };
 
 const YT_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"]);
