@@ -36,6 +36,10 @@ test("donations stay off without a valid jar link", () => {
   assert.equal(cfg.enabled, true);
   assert.equal(cfg.auto, false);
   assert.equal(cfg.jarUrl, "https://send.monobank.ua/jar/AbC123");
+  for (const pasted of ["send.monobank.ua/jar/AbC123", " https://send.monobank.ua/jar/AbC123?ref=share ", "Поповнити банку: https://send.monobank.ua/jar/AbC123"]) {
+    process.env["MONO_JAR_URL"] = pasted;
+    assert.equal(donationConfig().jarUrl, "https://send.monobank.ua/jar/AbC123", pasted);
+  }
   if (before.url === undefined) delete process.env["MONO_JAR_URL"]; else process.env["MONO_JAR_URL"] = before.url;
   if (before.token !== undefined) process.env["MONO_TOKEN"] = before.token;
 });

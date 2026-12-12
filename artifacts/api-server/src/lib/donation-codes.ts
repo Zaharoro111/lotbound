@@ -3,12 +3,14 @@ import { randomInt } from "node:crypto";
 /** Donation helpers with no database access (the rest is in donations.ts). */
 
 export function donationConfig() {
-  const jarUrl = (process.env["MONO_JAR_URL"] ?? "").trim();
-  const enabled = /^https:\/\/send\.monobank\.ua\/jar\/[A-Za-z0-9]+\/?$/.test(jarUrl);
+  // Accept the link however it was pasted (no https, extra text, ?params): keep only the jar id.
+  const jarId = /send\.monobank\.ua\/jar\/([A-Za-z0-9_-]+)/i.exec(process.env["MONO_JAR_URL"] ?? "")?.[1];
+  const jarUrl = jarId ? `https://send.monobank.ua/jar/${jarId}` : "";
+  const enabled = !!jarId;
   const rate = Number(process.env["DONATE_UAH_PER_USD"] ?? 42);
   return {
     enabled,
-    jarUrl: enabled ? jarUrl.replace(/\/$/, "") : null,
+    jarUrl: enabled ? jarUrl : null,
     auto: enabled && !!process.env["MONO_TOKEN"],
     uahPerUsd: Number.isFinite(rate) && rate > 0 ? rate : 42,
   };

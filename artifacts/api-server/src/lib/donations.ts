@@ -136,7 +136,7 @@ async function resolveJar(): Promise<string> {
   const fixed = process.env["MONO_JAR_ID"]?.trim();
   const info = await monoGet<{ jars?: { id: string; sendId?: string; title?: string }[] }>("/personal/client-info");
   const jars = info.jars ?? [];
-  const tail = (process.env["MONO_JAR_URL"] ?? "").split("/jar/")[1]?.replace(/\/$/, "") ?? "";
+  const tail = donationConfig().jarUrl?.split("/jar/")[1] ?? "";
   const jar = jars.find((j) => j.id === fixed)
     ?? jars.find((j) => !!tail && !!j.sendId && (j.sendId === tail || j.sendId.endsWith(`/${tail}`) || j.sendId.endsWith(tail)))
     ?? (jars.length === 1 ? jars[0] : undefined);
