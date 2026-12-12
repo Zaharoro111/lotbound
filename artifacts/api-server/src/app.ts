@@ -5,7 +5,9 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { compressJson } from "./lib/compress";
-import { staticSite } from "./lib/static-site";
+import { staticSite, type PageMeta } from "./lib/static-site";
+import { db, roomsTable } from "@workspace/db";
+import { eq, sql } from "drizzle-orm";
 import { SessionRequiredError } from "./lib/session";
 
 const app: Express = express();
@@ -40,6 +42,42 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api", router);
 
 // Outside Replit, the same server also serves the game website (see static-site.ts).
+/**
+ * Link preview for a table invite: a shared /game/<id> link shows which table the
+ * friend is called to (in Telegram, Viber, Discord...). Game pages stay out of search.
+ */
+async function tableInviteMeta(pathname: string): Promise<PageMeta | null> {
+  const m = /^\/game\/(\d{1,9})\/?$/.exec(pathname);
+  if (!m) return null;
+  const id = Number(m[1]);
+  const url = `https://burmalda.homes/game/${id}`;
+  const [room] = await db
+    .select({
+      name: roomsTable.name,
+      status: roomsTable.status,
+      isPrivate: roomsTable.isPrivate,
+      maxPlayers: roomsTable.maxPlayers,
+      winner: roomsTable.winnerUsername,
+      players: sql<number>`jsonb_array_length(${roomsTable.stateJson}->'players')`.mapWith(Number),
+    })
+    .from(roomsTable)
+    .where(eq(roomsTable.id, id));
+  if (!room) return null;
+  const name = room.isPrivate ? "приватний стіл" : `стіл «${room.name}»`;
+  if (room.status === "finished") {
+    return {
+      title: `Партію за столом «${room.isPrivate ? "приватний" : room.name}» завершено — Lotbound`,
+      description: `${room.winner ? `Переможець: ${room.winner}. ` : ""}Зіграй і ти: онлайн-гра в стилі «Монополії», безкоштовно в браузері.`,
+      url, noindex: true,
+    };
+  }
+  return {
+    title: `🎲 Тебе кличуть за ${name} — Lotbound`,
+    description: `${room.players}/${room.maxPlayers} гравців${room.status === "waiting" ? " · чекаємо на тебе" : " · партія йде"}. Онлайн-гра в стилі «Монополії»: купуй, торгуйся, вигравай. Безкоштовно, без реєстрації.`,
+    url, noindex: true,
+  };
+}
+
 const staticDir = process.env["STATIC_DIR"];
 if (staticDir) {
   // Pages opened on another address (e.g. the host's own *.onrender.com) move to the
@@ -54,7 +92,7 @@ if (staticDir) {
       next();
     });
   }
-  app.use(staticSite(staticDir));
+  app.use(staticSite(staticDir, { pageMeta: tableInviteMeta }));
 }
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (err instanceof SessionRequiredError) {

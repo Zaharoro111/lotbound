@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { WinterDecor } from "@/components/winter-decor";
+import { ShareInvite } from "@/components/share-invite";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Coins, Crown, Disc3, Lock, Plus, Swords, Timer, Users, Zap, Landmark, Activity, Dices, Trash2 } from "lucide-react";
@@ -25,7 +26,7 @@ import { ModePicker } from "@/components/mode-picker";
 import { useModeText, useRoomModes } from "@/lib/modes";
 
 export default function Lobby() {
-  const { t, fmt } = useI18n();
+  const { t, fmt, lang } = useI18n();
   const { modeName, modeDesc } = useModeText();
   const [, nav] = useLocation();
   const { toast } = useToast();
@@ -122,7 +123,12 @@ export default function Lobby() {
               className="h-12 px-6 rounded-lg border border-secondary/50 text-secondary font-bold flex items-center gap-2 hover:bg-secondary/10 transition-colors">
               <Plus className="h-4 w-4" />{t("create_room")}
             </button>
+            <ShareInvite />
           </div>
+          <a href={lang === "uk" ? "/how-to-play/" : lang === "ru" ? "/ru/how-to-play/" : "/en/how-to-play/"}
+            className="mt-4 inline-block text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" data-testid="link-how-to-play">
+            {lang === "uk" ? "Як грати: правила за 2 хвилини →" : lang === "ru" ? "Как играть: правила за 2 минуты →" : "How to play: the rules in 2 minutes →"}
+          </a>
         </div>
       </section>
 

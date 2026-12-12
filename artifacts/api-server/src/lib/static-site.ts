@@ -12,7 +12,29 @@ import type { NextFunction, Request, Response } from "express";
  * - Pre-compressed .br / .gz copies (made at build time) are sent when the
  *   browser accepts them, so nothing is compressed per request.
  * - Any other page address returns index.html (the game routes in the browser).
+ * - A folder with its own index.html (e.g. /how-to-play/) is served as that page.
+ * - `pageMeta` can give a page its own link preview (title, description): used for
+ *   table invite links, so a shared /game/<id> shows which table you are called to.
  */
+export type PageMeta = { title: string; description: string; url: string; noindex?: boolean };
+
+const escapeHtml = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Puts a page's own title, description and address into the site's index.html. */
+export function withPageMeta(html: string, meta: PageMeta): string {
+  const t = escapeHtml(meta.title), d = escapeHtml(meta.description), u = escapeHtml(meta.url);
+  let out = html
+    .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${d}$2`)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${t}$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${d}$2`)
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${u}$2`)
+    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${t}$2`)
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${d}$2`);
+  if (meta.noindex) out = out.replace(/(<meta name="robots" content=")[^"]*(")/, `$1noindex, follow$2`);
+  return out;
+}
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -31,7 +53,7 @@ const TYPES: Record<string, string> = {
   ".map": "application/json; charset=utf-8",
 };
 
-export function staticSite(rootDir: string) {
+export function staticSite(rootDir: string, options: { pageMeta?: (pathname: string) => Promise<PageMeta | null> } = {}) {
   const root = path.resolve(rootDir);
   const indexFile = path.join(root, "index.html");
   if (!fs.existsSync(indexFile)) {
@@ -49,7 +71,11 @@ export function staticSite(rootDir: string) {
     // Never serve anything outside the site folder.
     if (file !== root && !file.startsWith(root + path.sep)) return null;
     try {
-      return fs.statSync(file).isFile() ? file : null;
+      const stat = fs.statSync(file);
+      if (stat.isFile()) return file;
+      // A folder page such as /how-to-play/ (but not the site root, which is the game).
+      const folderIndex = path.join(file, "index.html");
+      return stat.isDirectory() && file !== root && fs.existsSync(folderIndex) ? folderIndex : null;
     } catch {
       return null;
     }
@@ -85,6 +111,15 @@ export function staticSite(rootDir: string) {
     // A missing file with an extension is a real 404, not a page of the game.
     if (!file && path.extname(req.path)) {
       res.status(404).type("text/plain").send("Not found");
+      return;
+    }
+    if (options.pageMeta) {
+      options.pageMeta(req.path).then((meta) => {
+        if (!meta) return send(req, res, indexFile, "no-cache");
+        const html = withPageMeta(fs.readFileSync(indexFile, "utf8"), meta);
+        res.setHeader("Cache-Control", "no-cache");
+        res.type("html").send(html);
+      }).catch(() => send(req, res, indexFile, "no-cache"));
       return;
     }
     send(req, res, indexFile, "no-cache");
