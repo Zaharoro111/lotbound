@@ -2829,6 +2829,78 @@ export const useEndTurn = <TError = ErrorType<unknown>,
       return useMutation(getEndTurnMutationOptions(options), queryClient);
     }
 
+export const getSurrenderRoomUrl = (roomId: number,) => {
+
+
+
+
+  return `/api/rooms/${roomId}/surrender`
+}
+
+/**
+ * @summary Give up (white flag). In a running match the player's assets go back to the bank and play goes on; in a waiting room the seat is freed (the host closes the table).
+ */
+export const surrenderRoom = async (roomId: number, options?: Parameters<typeof customFetch>[1]): Promise<GameState> => {
+
+  return customFetch<GameState>(getSurrenderRoomUrl(roomId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSurrenderRoomMutationKey = () => ['surrenderRoom'] as const;
+
+export const getSurrenderRoomMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof surrenderRoom>>, TError,SurrenderRoomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof surrenderRoom>>, TError,SurrenderRoomMutationVariables, TContext> => {
+
+const mutationKey = getSurrenderRoomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof surrenderRoom>>, SurrenderRoomMutationVariables> = (props) => {
+          const {roomId} = props ?? {};
+
+          return  surrenderRoom(roomId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SurrenderRoomMutationResult = NonNullable<Awaited<ReturnType<typeof surrenderRoom>>>
+
+    export type SurrenderRoomMutationError = ErrorType<unknown>
+    export type SurrenderRoomMutationVariables = {roomId: number}
+
+    /** @summary Give up (white flag). In a running match the player's assets go back to the bank and play goes on; in a waiting room the seat is freed (the host closes the table). */
+export const useSurrenderRoom = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof surrenderRoom>>, TError,SurrenderRoomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof surrenderRoom>>,
+        TError,
+        SurrenderRoomMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSurrenderRoomMutationOptions(options), queryClient);
+    }
+
 export const getSetRoomMusicUrl = (roomId: number,) => {
 
 

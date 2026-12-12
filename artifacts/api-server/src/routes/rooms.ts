@@ -71,6 +71,8 @@ import {
   EndTurnResponse,
   SendChatMessageParams,
   SetRoomMusicParams,
+  SurrenderRoomParams,
+  SurrenderRoomResponse,
   SetRoomMusicBody,
   SetRoomMusicResponse,
   SendChatMessageBody,
@@ -428,8 +430,6 @@ function isTurnComplete(state: StoredRoomState): boolean {
   return (state.turnPhase as string) === "end_turn";
 }
 
-/** Finished rooms shown in the lobby besides the viewer's own (which the cleanup button counts). */
-const LOBBY_FINISHED_ROOMS = 30;
 
 /**
  * Room list for the lobby (polled every few seconds). Reads only the columns it
@@ -454,21 +454,11 @@ router.get("/rooms", async (req, res): Promise<void> => {
     turnTimerSec: roomsTable.turnTimerSec,
     createdAt: roomsTable.createdAt,
   };
-  const [active, recentFinished, ownFinished] = await Promise.all([
-    db.select(columns).from(roomsTable).where(ne(roomsTable.status, "finished")),
-    db
-      .select(columns)
-      .from(roomsTable)
-      .where(eq(roomsTable.status, "finished"))
-      .orderBy(desc(roomsTable.createdAt))
-      .limit(LOBBY_FINISHED_ROOMS),
-    db
-      .select(columns)
-      .from(roomsTable)
-      .where(and(eq(roomsTable.status, "finished"), eq(roomsTable.hostPlayerId, player.id))),
-  ]);
+  // A finished match leaves the table list at once. The row itself stays: it holds the
+  // lobby stats ("matches played", recent winners) and clan points.
+  const active = await db.select(columns).from(roomsTable).where(ne(roomsTable.status, "finished"));
   const byId = new Map<number, (typeof active)[number]>();
-  for (const room of [...active, ...recentFinished, ...ownFinished]) byId.set(room.id, room);
+  for (const room of active) byId.set(room.id, room);
   const rooms = [...byId.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   res.json(
@@ -850,7 +840,7 @@ router.use("/rooms/:roomId", async (req, res, next): Promise<void> => {
   }
 
   const pathname = req.originalUrl.split("?")[0];
-  if (/\/rooms\/[^/]+\/(join|start|trades|chat)(\/|$)/.test(pathname)) {
+  if (/\/rooms\/[^/]+\/(join|start|trades|chat|music|surrender)(\/|$)/.test(pathname)) {
     next();
     return;
   }
@@ -1700,6 +1690,44 @@ router.post("/rooms/:roomId/end-turn", async (req, res): Promise<void> => {
 
   const updated = await saveRoomState(room, state);
   res.json(EndTurnResponse.parse(await buildGameStatePayload(updated)));
+});
+
+router.post("/rooms/:roomId/surrender", async (req, res): Promise<void> => {
+  const player = await getActivePlayer(req, res);
+  const params = SurrenderRoomParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [room] = await db.select().from(roomsTable).where(eq(roomsTable.id, params.data.roomId));
+  if (!room) {
+    res.status(404).json({ error: "Room not found" });
+    return;
+  }
+  const gp = room.stateJson.players.find((p) => p.playerId === player.id);
+  if (room.status === "finished" || !gp || gp.isBankrupt) {
+    res.status(409).json({ error: "Ви вже не берете участі в цій партії" });
+    return;
+  }
+  const result = await removePlayerFromRoom(room, player.id, room.status === "waiting" ? "покидає стіл" : "здається 🏳️");
+  if (result === "not_in_room") {
+    res.status(409).json({ error: "Ви вже не берете участі в цій партії" });
+    return;
+  }
+  let [updated] = await db.select().from(roomsTable).where(eq(roomsTable.id, room.id));
+  // Only bots left: nobody is there to watch them play on, so the match ends now.
+  const state = structuredClone(updated!.stateJson);
+  const alive = state.players.filter((p) => !p.isBankrupt);
+  if (state.turnPhase !== "finished" && alive.length > 0 && alive.every((p) => p.isBot)) {
+    const best = alive.reduce((a, b) => (calculateNetWorth(state, b) > calculateNetWorth(state, a) ? b : a));
+    state.winnerGamePlayerId = best.id;
+    state.turnPhase = "finished";
+    state.activeAuction = null;
+    addLog(state, "system", `Живих гравців не лишилось — партію завершено. Перемагає ${best.username} з найбільшим капіталом.`);
+    updated = await saveRoomState(updated!, state);
+  }
+  notifyRoomChanged(room.id);
+  res.json(SurrenderRoomResponse.parse(await buildGameStatePayload(updated!)));
 });
 
 router.post("/rooms/:roomId/music", async (req, res): Promise<void> => {

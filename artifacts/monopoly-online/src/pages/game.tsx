@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AlbumPlayer } from "@/components/album-player";
+import { RoomSettingsMenu } from "@/components/game/room-settings-menu";
 import { Link, useParams } from "wouter";
 import { AnimatePresence } from "framer-motion";
 import { ArrowLeft, Building2, Dices, EyeOff, Gavel, Handshake, Landmark, Play, ShoppingCart, Skull, SkipForward, SlidersHorizontal, Timer, Volume2, VolumeX } from "lucide-react";
@@ -173,6 +174,12 @@ export default function Game() {
           >
             {soundMuted ? <VolumeX className="h-3.5 w-3.5 text-[#94A9C0]" /> : <Volume2 className="h-3.5 w-3.5 text-[#F5C518]" />}
           </button>
+          <RoomSettingsMenu
+            roomId={roomId}
+            waiting={g.room.status === "waiting"}
+            inMatch={!!mine && !mine.isBankrupt && g.room.status !== "finished" && g.turnPhase !== "finished"}
+            isHost={!!me && g.room.hostUsername === me.username}
+          />
           {mine && (
             <>
               <button
