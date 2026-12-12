@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowLeftRight, Check, Handshake, Lock, Star } from "lucide-react";
 import type { GameState, GamePlayer, TradeOffer } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -133,7 +133,7 @@ function useTx() {
 function Side({
   title, accent, player, isMe, cash, setCash, tiles, picked, toggle,
 }: {
-  title: string; accent: string; player: GamePlayer; isMe: boolean; cash: number; setCash: (v: number) => void;
+  title: string; accent: string; player: GamePlayer; isMe: boolean; cash: number; setCash: Dispatch<SetStateAction<number>>;
   tiles: Tile[]; picked: number[]; toggle: (i: number) => void;
 }) {
   const tx = useTx();
@@ -168,7 +168,7 @@ function Side({
         </div>
         <div className="flex flex-wrap gap-1.5">
           {CASH_STEPS.map((s) => (
-            <button key={s} type="button" onClick={() => setCash(cash + s)}
+            <button key={s} type="button" onClick={() => setCash((c) => c + s)}
               className="h-7 rounded-md border border-[#2A3B50] px-2.5 text-xs font-bold hover:bg-white/5">
               +{s >= 1_000_000 ? `${s / 1_000_000}M` : `${s / 1000}K`}
             </button>
