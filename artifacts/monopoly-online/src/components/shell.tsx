@@ -1,4 +1,5 @@
 import { Suspense, lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { MusicToggle } from "@/components/winter-decor";
 import { Link, useLocation } from "wouter";
 import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Church, Languages, AlertTriangle, RotateCcw } from "lucide-react";
 import { useGetCurrentPlayer } from "@workspace/api-client-react";
@@ -132,6 +133,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
             )}
             {me && <TempleBadge />}
+            <MusicToggle />
             <Suspense fallback={<HelpCenterPlaceholder />}>
               <HelpCenter />
             </Suspense>

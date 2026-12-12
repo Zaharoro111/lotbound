@@ -86,8 +86,11 @@ const TX: Record<Lang, { on: string; off: string; song: string }> = {
   "es-MX": { on: "Activar música", off: "Apagar música", song: "Jingle Bells" },
 };
 
-/** Plays the winter tune while the lobby is open (after the first click, as browsers require). */
-function MusicButton() {
+/**
+ * Header button for the winter tune. It lives in the site header, so the music keeps
+ * playing on every page and at the game table (browsers allow sound only after a click).
+ */
+export function MusicToggle() {
   const { lang } = useI18n();
   const tx = TX[lang] ?? TX.en;
   const { music } = useWinterPrefs();
@@ -97,7 +100,6 @@ function MusicButton() {
     if (!music) { stopWinterMusic(); setRunning(false); return; }
     const tryStart = () => { startWinterMusic(); setRunning(isWinterMusicRunning()); };
     tryStart();
-    // Browsers allow sound only after the visitor interacts with the page.
     const onFirst = () => { tryStart(); window.setTimeout(() => setRunning(isWinterMusicRunning()), 300); };
     window.addEventListener("pointerdown", onFirst);
     window.addEventListener("keydown", onFirst);
@@ -111,23 +113,22 @@ function MusicButton() {
   const on = music && running;
   return (
     <button type="button" onClick={() => setWinterPref("music", !music)} title={`${music ? tx.off : tx.on} · ${tx.song}`} aria-label={music ? tx.off : tx.on}
-      className={cn("fixed bottom-36 end-4 lg:bottom-24 lg:end-5 z-40 h-11 w-11 rounded-full grid place-items-center border shadow-lg backdrop-blur transition-colors",
-        on ? "border-primary/60 bg-primary/15 text-primary" : "border-border bg-card/80 text-muted-foreground hover:text-foreground")}
+      className={cn("relative h-9 px-2.5 rounded-md border flex items-center transition-colors",
+        on ? "border-primary/60 bg-primary/10 text-primary" : "border-border bg-card/70 text-muted-foreground hover:text-foreground")}
       data-testid="button-winter-music">
-      {on ? <Music2 className="h-5 w-5 winter-note" /> : <Music className="h-5 w-5 opacity-70" />}
-      {!music && <span className="absolute h-0.5 w-6 rotate-45 rounded bg-current" />}
+      {on ? <Music2 className="h-4 w-4 winter-note" /> : <Music className="h-4 w-4 opacity-70" />}
+      {!music && <span className="absolute left-1/2 top-1/2 h-0.5 w-5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded bg-current" />}
     </button>
   );
 }
 
-/** New Year mood for the lobby: snow, garland and music, each switchable in Settings. */
+/** New Year mood for the lobby: snow and garland (music is in the header), each switchable in Settings. */
 export function WinterDecor() {
   const { snow, garland } = useWinterPrefs();
   return (
     <>
       {snow && <Snowfall />}
       {garland && <Garland />}
-      <MusicButton />
     </>
   );
 }

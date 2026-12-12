@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * New Year mood in the lobby: snowfall, a garland and a winter tune.
+ * New Year mood: snowfall and a garland in the lobby, a winter tune on every page.
  * Each part can be turned off in Settings; the choice is kept in this browser.
  */
 export type WinterPrefs = { snow: boolean; garland: boolean; music: boolean };
