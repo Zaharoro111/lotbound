@@ -9,6 +9,7 @@ import { staticSite, type PageMeta } from "./lib/static-site";
 import { db, roomsTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { SessionRequiredError } from "./lib/session";
+import { isAllowedOrigin, rateLimit, securityHeaders } from "./lib/security";
 
 const app: Express = express();
 // Replit and most hosts put one proxy in front of the app; use the real client IP.
@@ -33,9 +34,19 @@ app.use(
     },
   }),
 );
-app.use(cors({ origin: true, credentials: true }));
+app.use(securityHeaders);
+// Only the game's own sites may call the API with a player's cookie.
+app.use(cors({ origin: (origin, done) => done(null, isAllowedOrigin(origin)), credentials: true }));
 app.use(compressJson);
 app.use(cookieParser());
+
+// Request limits (per player, or per IP before sign-in). The game polls about once a second.
+app.use("/api", rateLimit("api", 1500, 60_000));
+app.post("/api/auth/guest", rateLimit("guest", 8, 10 * 60_000, "ip", "Забагато нових акаунтів з цієї мережі. Спробуйте за 10 хвилин."));
+app.post(["/api/chat", "/api/rooms/:roomId/chat"], rateLimit("chat", 12, 20_000, "client", "Ви пишете надто часто. Зачекайте кілька секунд."));
+app.post(["/api/store/purchase", "/api/store/donate", "/api/store/roulette/spin", "/api/store/avatar-roulette/spin", "/api/store/leader-roulette/spin"],
+  rateLimit("shop", 40, 60_000));
+app.post("/api/rooms", rateLimit("create-room", 15, 10 * 60_000));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

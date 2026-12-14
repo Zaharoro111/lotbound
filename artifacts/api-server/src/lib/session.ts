@@ -32,6 +32,11 @@ function sign(playerId: number): string {
   return createHmac("sha256", sessionKey()).update(`player:${playerId}`).digest("base64url");
 }
 
+/** Player id from the request's session cookie, only when its signature is valid. */
+export function sessionPlayerId(req: Request): number | null {
+  return verify(String(req.cookies?.[SESSION_COOKIE] ?? ""));
+}
+
 /** Returns the player id from a signed cookie value, or null if it is forged or malformed. */
 function verify(value: string): number | null {
   const match = /^(\d{1,12})\.([A-Za-z0-9_-]{43})$/.exec(value);
