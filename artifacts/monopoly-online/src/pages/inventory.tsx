@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n-context";
 import { PageHeader } from "@/components/shell";
+import { SwipePages } from "@/components/swipe-pages";
 import { AvatarArtwork } from "@/components/avatar-artwork";
 import { useAvatarLabel } from "@/lib/leaders";
 import { CAT_ICON, EQUIP_FIELD } from "@/pages/store";
@@ -117,8 +118,9 @@ export default function Inventory() {
         )
       ) : tab === "cosmetics" ? (
         !cosmetics.length ? <Empty text={tx.no_cos} link={tx.to_store} /> : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {cosmetics.map((c) => {
+          <SwipePages key="cosmetics" items={cosmetics} perPage={[6, 8, 12]} getKey={(c) => c.id} testId="inv-cosmetics-pages"
+            gridClassName="gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            renderItem={(c) => {
               const Icon = CAT_ICON[c.category] ?? Package;
               const on = isEquipped(c);
               return (
@@ -133,24 +135,23 @@ export default function Inventory() {
                     : <button type="button" onClick={() => equip(c)} disabled={update.isPending} className="rounded-md border border-border px-3 py-1.5 text-xs font-bold hover:bg-muted">{tx.equip}</button>)}
                 </div>
               );
-            })}
-          </div>
+            }} />
         )
       ) : (
         !avatars.length ? <Empty text={tx.no_av} link={tx.to_store} /> : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {avatars.map((a) => {
+          <SwipePages key="avatars" items={avatars} perPage={[9, 16, 18]} getKey={(a) => a.id} testId="inv-avatar-pages"
+            gridClassName="grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6"
+            renderItem={(a) => {
               const on = isEquipped(a);
               return (
                 <button key={a.id} type="button" onClick={() => !on && equip(a)} disabled={update.isPending} data-testid={`inv-avatar-${a.id}`}
-                  className={cn("flex flex-col items-center gap-2 rounded-xl border bg-card p-3 transition-colors hover:bg-muted", on ? "border-primary ring-2 ring-primary/40" : "border-border")}>
-                  <div className="h-20 w-20 overflow-hidden rounded-xl"><AvatarArtwork slug={a.slug} /></div>
-                  <div className="line-clamp-2 text-center text-xs font-semibold">{label(a)}</div>
-                  <span className={cn("text-[11px] font-bold", on ? "text-primary" : "text-muted-foreground")}>{on ? `✓ ${tx.equipped}` : tx.equip}</span>
+                  className={cn("flex h-full w-full flex-col items-center gap-1.5 rounded-xl border bg-card p-2 transition-colors hover:bg-muted sm:gap-2 sm:p-3", on ? "border-primary ring-2 ring-primary/40" : "border-border")}>
+                  <div className="h-16 w-16 overflow-hidden rounded-xl sm:h-20 sm:w-20"><AvatarArtwork slug={a.slug} /></div>
+                  <div className="line-clamp-2 text-center text-[11px] font-semibold leading-tight sm:text-xs">{label(a)}</div>
+                  <span className={cn("mt-auto text-[11px] font-bold", on ? "text-primary" : "text-muted-foreground")}>{on ? `✓ ${tx.equipped}` : tx.equip}</span>
                 </button>
               );
-            })}
-          </div>
+            }} />
         )
       )}
 
