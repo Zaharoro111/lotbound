@@ -23,9 +23,9 @@ export function isAllowedOrigin(origin: string | undefined, env: NodeJS.ProcessE
  */
 const PORTAL_ANCESTORS = [
   "https://itch.io", "https://*.itch.io", "https://*.itch.zone", "https://*.hwcdn.net",
-  "https://gamejolt.com", "https://*.gamejolt.com", "https://*.gamejolt.net",
+  "https://gamejolt.com", "https://*.gamejolt.com", "https://gamejolt.net", "https://*.gamejolt.net",
   "https://newgrounds.com", "https://*.newgrounds.com", "https://*.ungrounded.net",
-  "https://*.crazygames.com", "https://*.poki.com", "https://*.poki-gdn.com",
+  "https://crazygames.com", "https://*.crazygames.com", "https://poki.com", "https://*.poki.com", "https://*.poki-gdn.com",
 ];
 
 export function frameAncestors(env: NodeJS.ProcessEnv = process.env): string {

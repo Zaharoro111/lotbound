@@ -29,7 +29,7 @@ describe("security", () => {
   test("only the game and known portals may frame it", () => {
     const prod = frameAncestors({ NODE_ENV: "production" } as NodeJS.ProcessEnv);
     assert.ok(prod.startsWith("'self' "));
-    for (const host of ["https://*.itch.zone", "https://*.ungrounded.net", "https://*.gamejolt.net", "https://*.crazygames.com", "https://*.poki.com"]) {
+    for (const host of ["https://gamejolt.net", "https://*.itch.zone", "https://*.ungrounded.net", "https://*.gamejolt.net", "https://*.crazygames.com", "https://*.poki.com"]) {
       assert.ok(prod.split(" ").includes(host), host);
     }
     assert.ok(!prod.includes("localhost"), "no local pages in production");
