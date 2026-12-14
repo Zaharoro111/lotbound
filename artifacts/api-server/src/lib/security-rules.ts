@@ -16,6 +16,24 @@ export function isAllowedOrigin(origin: string | undefined, env: NodeJS.ProcessE
   return false;
 }
 
+/**
+ * Game portals that may show the game inside their pages (CSP frame-ancestors). Each portal
+ * puts the game in a frame on its own file host, inside a frame on its main site, so both are
+ * listed. Extra hosts: FRAME_ANCESTORS (space-separated). Outside production, local pages too.
+ */
+const PORTAL_ANCESTORS = [
+  "https://itch.io", "https://*.itch.io", "https://*.itch.zone", "https://*.hwcdn.net",
+  "https://gamejolt.com", "https://*.gamejolt.com", "https://*.gamejolt.net",
+  "https://newgrounds.com", "https://*.newgrounds.com", "https://*.ungrounded.net",
+  "https://*.crazygames.com", "https://*.poki.com", "https://*.poki-gdn.com",
+];
+
+export function frameAncestors(env: NodeJS.ProcessEnv = process.env): string {
+  const extra = (env["FRAME_ANCESTORS"] ?? "").split(/\s+/).filter((s) => /^https:\/\/[a-z0-9.*-]+$/i.test(s));
+  const local = env["NODE_ENV"] !== "production" ? ["http://localhost:*", "http://127.0.0.1:*"] : [];
+  return ["'self'", ...PORTAL_ANCESTORS, ...extra, ...local].join(" ");
+}
+
 /** Fixed-window counter: at most `max` hits per key in each `windowMs`. */
 export class RateLimiter {
   private hits = new Map<string, { count: number; resetAt: number }>();

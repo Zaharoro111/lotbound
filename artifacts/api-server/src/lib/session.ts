@@ -6,6 +6,17 @@ import { ensureSeeded } from "./seed";
 import { logger } from "./logger";
 
 export const SESSION_COOKIE = "monopoly_player_id";
+/**
+ * Inside a game portal's frame the browser does not send our cookie (the page around it is
+ * another site), so the game keeps the same signed value itself and sends it in this header.
+ * Only our own page's scripts can set it, so other sites cannot act for the player.
+ */
+export const SESSION_HEADER = "x-lotbound-session";
+
+function sessionValues(req: Request): string[] {
+  const header = req.get(SESSION_HEADER);
+  return [String(req.cookies?.[SESSION_COOKIE] ?? ""), header ? String(header) : ""];
+}
 const LAST_SEEN_STEP_MS = 5 * 60_000;
 
 /**
@@ -34,7 +45,11 @@ function sign(playerId: number): string {
 
 /** Player id from the request's session cookie, only when its signature is valid. */
 export function sessionPlayerId(req: Request): number | null {
-  return verify(String(req.cookies?.[SESSION_COOKIE] ?? ""));
+  for (const value of sessionValues(req)) {
+    const id = verify(value);
+    if (id !== null) return id;
+  }
+  return null;
 }
 
 /** Returns the player id from a signed cookie value, or null if it is forged or malformed. */
@@ -64,7 +79,9 @@ export class SessionRequiredError extends Error {
 }
 
 export function setPlayerSession(res: Response, playerId: number): void {
-  res.cookie(SESSION_COOKIE, `${playerId}.${sign(playerId)}`, {
+  const value = `${playerId}.${sign(playerId)}`;
+  res.setHeader("X-Lotbound-Session", value);
+  res.cookie(SESSION_COOKIE, value, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -77,7 +94,7 @@ export async function getActivePlayer(req: Request, res?: Response): Promise<Pla
   await ensureSeeded();
 
   const rawCookie = String(req.cookies?.[SESSION_COOKIE] ?? "");
-  let parsedId = verify(rawCookie);
+  let parsedId = sessionPlayerId(req);
   let upgradeLegacy = false;
   if (parsedId === null) {
     parsedId = legacyId(rawCookie);

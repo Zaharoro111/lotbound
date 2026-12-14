@@ -1,3 +1,5 @@
+// First: inside a game portal's frame, API calls must carry the session (see the module).
+import '@/lib/embed-session';
 import { createRoot } from 'react-dom/client';
 
 import App from './App';

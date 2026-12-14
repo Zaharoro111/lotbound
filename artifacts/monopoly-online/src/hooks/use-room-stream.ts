@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetRoomStateQueryKey } from "@workspace/api-client-react";
+import { isEmbedded } from "@/lib/embed-session";
 
 /**
  * Keeps the room state fresh from the server's live stream (Server-Sent
@@ -13,7 +14,8 @@ export function useRoomStream(roomId: number): boolean {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (!roomId || typeof EventSource === "undefined") return;
+    // Inside a portal frame the stream cannot carry the session; polling is used instead.
+    if (!roomId || isEmbedded || typeof EventSource === "undefined") return;
     const key = getGetRoomStateQueryKey(roomId);
     const source = new EventSource(`/api/rooms/${roomId}/stream`, { withCredentials: true });
 

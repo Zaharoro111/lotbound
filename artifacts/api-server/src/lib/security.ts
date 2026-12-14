@@ -1,15 +1,17 @@
 import type { NextFunction, Request, Response } from "express";
 import { sessionPlayerId } from "./session";
-import { RateLimiter } from "./security-rules";
+import { RateLimiter, frameAncestors } from "./security-rules";
 
-export { isAllowedOrigin, RateLimiter } from "./security-rules";
+const FRAME_ANCESTORS = frameAncestors();
+
+export { isAllowedOrigin, RateLimiter, frameAncestors } from "./security-rules";
 
 /** Security headers for every response (pages and API). */
 export function securityHeaders(req: Request, res: Response, next: NextFunction): void {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  // Other sites may not show the game in a frame (no hidden "click here" tricks).
-  res.setHeader("X-Frame-Options", "SAMEORIGIN");
-  res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
+  // Only the game itself and known game portals may show it in a frame (no hidden "click here"
+  // tricks on other sites). No X-Frame-Options: it cannot list several sites.
+  res.setHeader("Content-Security-Policy", `frame-ancestors ${FRAME_ANCESTORS}`);
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
