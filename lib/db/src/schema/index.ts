@@ -9,3 +9,4 @@ export * from "./temple";
 export * from "./tournament";
 export * from "./global-chat";
 export * from "./visits";
+export * from "./reports";

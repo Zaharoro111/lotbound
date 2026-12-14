@@ -27,6 +27,7 @@ import { GameTools } from "@/components/admin/game-tools";
 import { DonationsAdmin } from "@/components/admin/donations-admin";
 import { ActivityAdmin } from "@/components/admin/activity-admin";
 import { ContactsAdmin } from "@/components/admin/contacts-admin";
+import { ReportsAdmin } from "@/components/admin/reports-admin";
 
 export default function Admin() {
   const { t, lang } = useI18n();
@@ -53,6 +54,7 @@ export default function Admin() {
             ))}
             <TabsTrigger value="tools" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-tools">{at("tab_tools")}</TabsTrigger>
             <TabsTrigger value="donations" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-donations">monobank 💛</TabsTrigger>
+            <TabsTrigger value="reports" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-reports">{lang === "ru" ? "Жалобы 🐞" : lang === "uk" ? "Скарги 🐞" : "Reports 🐞"}</TabsTrigger>
             <TabsTrigger value="activity" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-activity">{lang === "ru" ? "Активность" : lang === "uk" ? "Активність" : "Activity"}</TabsTrigger>
             <TabsTrigger value="contacts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" data-testid="tab-admin-contacts">{lang === "ru" ? "Контакты" : lang === "uk" ? "Контакти" : "Contacts"}</TabsTrigger>
           </TabsList>
@@ -63,6 +65,7 @@ export default function Admin() {
           <TabsContent value="audit" className="mt-5"><Audit /></TabsContent>
           <TabsContent value="tools" className="mt-5"><GameTools isAdmin={me.role === "admin"} /></TabsContent>
           <TabsContent value="donations" className="mt-5"><DonationsAdmin isAdmin={me.role === "admin"} /></TabsContent>
+          <TabsContent value="reports" className="mt-5"><ReportsAdmin isAdmin={me.role === "admin"} /></TabsContent>
           <TabsContent value="activity" className="mt-5"><ActivityAdmin /></TabsContent>
           <TabsContent value="contacts" className="mt-5"><ContactsAdmin isAdmin={me.role === "admin"} /></TabsContent>
         </Tabs>

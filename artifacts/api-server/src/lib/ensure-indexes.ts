@@ -55,6 +55,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS player_visits (id serial PRIMARY KEY, player_id integer REFERENCES players(id) ON DELETE SET NULL, username text, kind text NOT NULL DEFAULT 'visit', ip text NOT NULL, forwarded text, country text, user_agent text, referrer text, embed text, path text, created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS player_visits_created_idx ON player_visits (created_at)`,
   `CREATE INDEX IF NOT EXISTS player_visits_player_idx ON player_visits (player_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS bug_reports (id serial PRIMARY KEY, player_id integer REFERENCES players(id) ON DELETE SET NULL, username text NOT NULL, source text NOT NULL DEFAULT 'game', text text NOT NULL, room_id integer, page text, user_agent text, ip text, telegram_chat_id text, status text NOT NULL DEFAULT 'new', created_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS bug_reports_created_idx ON bug_reports (created_at)`,
+  `ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS notify_message_id text`,
 ];
 
 /** Runs before the server accepts requests. */

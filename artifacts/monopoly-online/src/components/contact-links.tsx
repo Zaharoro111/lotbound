@@ -40,9 +40,17 @@ export function useContacts() {
   });
 }
 
+const BOT_LABEL: Record<string, string> = { uk: "Бот підтримки", ru: "Бот поддержки", en: "Support bot" };
+
 function LinkButtons({ links }: { links: PublicContacts["links"] }) {
+  const { lang } = useI18n();
   return (
     <div className="mt-3 flex flex-wrap justify-center gap-2">
+      <a href="https://t.me/lotbound_support_bot" target="_blank" rel="noopener noreferrer" title="@lotbound_support_bot"
+        className="h-10 px-4 rounded-full bg-[#229ED9] flex items-center gap-2 text-sm font-bold text-white transition-opacity hover:opacity-90"
+        data-testid="contact-support-bot">
+        <Send className="h-4 w-4" />{BOT_LABEL[lang] ?? BOT_LABEL.en}
+      </a>
       {links.map((l) => {
         const { icon: Icon, label } = CONTACT_META[l.kind];
         return (
@@ -57,28 +65,25 @@ function LinkButtons({ links }: { links: PublicContacts["links"] }) {
   );
 }
 
-/** The owner's social links as a bright card; renders nothing until one is set in the admin panel. */
+/** The owner's social links (and the support bot) as a bright card. */
 export function ContactLinks({ className }: { className?: string }) {
   const { lang } = useI18n();
   const { data } = useContacts();
-  if (!data || data.links.length === 0) return null;
   const c = copyFor(lang);
   return (
     <section className={cn("rounded-xl border-2 border-primary/50 bg-gradient-to-br from-primary/15 via-card to-card p-5 text-center shadow-lg shadow-primary/10", className)}
       aria-label={c.title} data-testid="contact-links">
       <div className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground"><Handshake className="h-5 w-5" /></div>
       <h2 className="font-display text-xl leading-tight text-primary">{c.title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{data.note || c.sub}</p>
-      <LinkButtons links={data.links} />
+      <p className="mt-1 text-sm text-muted-foreground">{data?.note || c.sub}</p>
+      <LinkButtons links={data?.links ?? []} />
     </section>
   );
 }
 
-/** Header button that opens the contacts; hidden while none are set. */
+/** Header button that opens the contacts. */
 export function ContactButton() {
   const { lang } = useI18n();
-  const { data } = useContacts();
-  if (!data || data.links.length === 0) return null;
   const c = copyFor(lang);
   return (
     <Popover>

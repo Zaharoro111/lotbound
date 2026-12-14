@@ -46,6 +46,7 @@ app.post("/api/auth/guest", rateLimit("guest", 8, 10 * 60_000, "ip", "Забаг
 app.post(["/api/chat", "/api/rooms/:roomId/chat"], rateLimit("chat", 12, 20_000, "client", "Ви пишете надто часто. Зачекайте кілька секунд."));
 app.post(["/api/store/purchase", "/api/store/donate", "/api/store/roulette/spin", "/api/store/avatar-roulette/spin", "/api/store/leader-roulette/spin"],
   rateLimit("shop", 40, 60_000));
+app.post("/api/reports", rateLimit("reports", 5, 10 * 60_000, "client", "Забагато скарг поспіль. Спробуйте за кілька хвилин."));
 app.post("/api/visit", rateLimit("visit", 20, 10 * 60_000, "ip"));
 app.post("/api/rooms", rateLimit("create-room", 15, 10 * 60_000));
 app.use(express.json());

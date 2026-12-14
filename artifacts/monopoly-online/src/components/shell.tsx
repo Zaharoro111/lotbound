@@ -16,6 +16,7 @@ import { GlobalChat } from "@/components/global-chat";
 import { TempleBadge } from "@/components/temple-badge";
 
 import { ContactButton, ContactLinks } from "@/components/contact-links";
+import { ReportBugButton } from "@/components/report-bug";
 
 const HelpCenter = lazy(() => import("@/components/help-center").then((m) => ({ default: m.HelpCenter })));
 
@@ -139,6 +140,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
             {me && <TempleBadge />}
             <ContactButton />
+            {me && <ReportBugButton />}
             <MusicToggle />
             <Suspense fallback={<HelpCenterPlaceholder />}>
               <HelpCenter />
