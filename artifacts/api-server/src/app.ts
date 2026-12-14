@@ -78,13 +78,13 @@ async function tableInviteMeta(pathname: string): Promise<PageMeta | null> {
   if (room.status === "finished") {
     return {
       title: `Партію за столом «${room.isPrivate ? "приватний" : room.name}» завершено — Lotbound`,
-      description: `${room.winner ? `Переможець: ${room.winner}. ` : ""}Зіграй і ти: онлайн-гра в стилі «Монополії», безкоштовно в браузері.`,
+      description: `${room.winner ? `Переможець: ${room.winner}. ` : ""}Зіграй і ти: онлайн-гра про бізнес і нерухомість, безкоштовно в браузері.`,
       url, noindex: true,
     };
   }
   return {
     title: `🎲 Тебе кличуть за ${name} — Lotbound`,
-    description: `${room.players}/${room.maxPlayers} гравців${room.status === "waiting" ? " · чекаємо на тебе" : " · партія йде"}. Онлайн-гра в стилі «Монополії»: купуй, торгуйся, вигравай. Безкоштовно, без реєстрації.`,
+    description: `${room.players}/${room.maxPlayers} гравців${room.status === "waiting" ? " · чекаємо на тебе" : " · партія йде"}. Онлайн-гра про бізнес і нерухомість: купуй, торгуйся, вигравай. Безкоштовно, без реєстрації.`,
     url, noindex: true,
   };
 }
