@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Facebook, Globe, Instagram, Mail, MessageCircle, Music2, Send, Twitter, Youtube, type LucideIcon } from "lucide-react";
+import { Facebook, Globe, Handshake, Instagram, Mail, MessageCircle, Music2, Send, Twitter, Youtube, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n-context";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export type ContactKind = "telegram" | "instagram" | "tiktok" | "youtube" | "discord" | "x" | "facebook" | "email" | "website";
 export interface PublicContacts { note: string; links: { kind: ContactKind; value: string; href: string }[] }
@@ -18,7 +19,12 @@ export const CONTACT_META: Record<ContactKind, { label: string; icon: LucideIcon
   website: { label: "Website", icon: Globe },
 };
 
-const TITLE: Record<string, string> = { uk: "Зв'язатися з автором", ru: "Связаться с автором", en: "Contact the developer" };
+const COPY: Record<string, { title: string; sub: string; button: string }> = {
+  uk: { title: "Є пропозиція? Звертайтесь!", sub: "Ідеї, співпраця, реклама або помилка в грі — пишіть, я відповім.", button: "Зв'язатися" },
+  ru: { title: "Есть предложение? Обращайтесь!", sub: "Идеи, сотрудничество, реклама или ошибка в игре — пишите, я отвечу.", button: "Связаться" },
+  en: { title: "Have an offer or idea? Get in touch!", sub: "Ideas, partnerships, ads or a bug in the game — write and I'll answer.", button: "Contact" },
+};
+const copyFor = (lang: string) => COPY[lang] ?? COPY.en!;
 
 export const contactsKey = ["contacts"] as const;
 
@@ -34,27 +40,54 @@ export function useContacts() {
   });
 }
 
-/** The owner's social links; renders nothing until at least one is set in the admin panel. */
+function LinkButtons({ links }: { links: PublicContacts["links"] }) {
+  return (
+    <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {links.map((l) => {
+        const { icon: Icon, label } = CONTACT_META[l.kind];
+        return (
+          <a key={l.kind} href={l.href} target="_blank" rel="noopener noreferrer" title={`${label}: ${l.value}`}
+            className="h-10 px-4 rounded-full border border-primary/40 bg-primary/10 flex items-center gap-2 text-sm font-bold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+            data-testid={`contact-${l.kind}`}>
+            <Icon className="h-4 w-4" />{label}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The owner's social links as a bright card; renders nothing until one is set in the admin panel. */
 export function ContactLinks({ className }: { className?: string }) {
   const { lang } = useI18n();
   const { data } = useContacts();
   if (!data || data.links.length === 0) return null;
+  const c = copyFor(lang);
   return (
-    <section className={cn("text-center", className)} aria-label={TITLE[lang] ?? TITLE.en} data-testid="contact-links">
-      <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{TITLE[lang] ?? TITLE.en}</div>
-      {data.note && <p className="mt-1 text-xs text-muted-foreground">{data.note}</p>}
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
-        {data.links.map((l) => {
-          const { icon: Icon, label } = CONTACT_META[l.kind];
-          return (
-            <a key={l.kind} href={l.href} target="_blank" rel="noopener noreferrer" title={`${label}: ${l.value}`}
-              className="h-9 px-3 rounded-full border border-border bg-card/70 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary hover:border-primary/40"
-              data-testid={`contact-${l.kind}`}>
-              <Icon className="h-4 w-4" />{label}
-            </a>
-          );
-        })}
-      </div>
+    <section className={cn("rounded-xl border-2 border-primary/50 bg-gradient-to-br from-primary/15 via-card to-card p-5 text-center shadow-lg shadow-primary/10", className)}
+      aria-label={c.title} data-testid="contact-links">
+      <div className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground"><Handshake className="h-5 w-5" /></div>
+      <h2 className="font-display text-xl leading-tight text-primary">{c.title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{data.note || c.sub}</p>
+      <LinkButtons links={data.links} />
     </section>
+  );
+}
+
+/** Header button that opens the contacts; hidden while none are set. */
+export function ContactButton() {
+  const { lang } = useI18n();
+  const { data } = useContacts();
+  if (!data || data.links.length === 0) return null;
+  const c = copyFor(lang);
+  return (
+    <Popover>
+      <PopoverTrigger className="h-9 px-2.5 rounded-md border border-primary/60 bg-primary/15 flex items-center gap-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground" data-testid="button-contacts">
+        <Handshake className="h-4 w-4" /><span className="hidden sm:inline">{c.button}</span>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-0 border-0 bg-transparent shadow-none">
+        <ContactLinks />
+      </PopoverContent>
+    </Popover>
   );
 }
