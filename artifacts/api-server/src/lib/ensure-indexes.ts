@@ -41,6 +41,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS global_chat_player_idx ON global_chat_messages (player_id, id)`,
   `ALTER TABLE global_chat_messages ADD COLUMN IF NOT EXISTS sticker text`,
   // Donation packs give millions of coins (they used to give a few thousand). Only the old values change.
+  // Pablo Escobar on the leader wheel (photo: /leaders/escobar.jpg, names in /leaders/names-*.json).
+  `INSERT INTO store_items (slug, category, name, description, price_gems, rarity, is_active, is_roulette_prize, badge_text, balance_note) VALUES ('avatar_leader_escobar', 'avatar', 'Пабло Эскобар', 'Фото из полицейского архива Медельина, 1976.', 0, 'legendary', true, false, 'ЛИДЕР', 'Косметический аватар профиля, без игрового преимущества') ON CONFLICT (slug) DO NOTHING`,
   // "El Patron": an invented mafia-boss avatar sold for gems in the store.
   `INSERT INTO store_items (slug, category, name, description, price_gems, rarity, is_active, is_roulette_prize, badge_text, balance_note) VALUES ('avatar_premium_el_patron', 'avatar', 'Эль Патрон', 'Босс мафии: густые усы, сигара, золотая цепь и вилла на закате. Вымышленный персонаж.', 1200, 'legendary', true, false, 'БОСС', 'Косметический аватар профиля, без игрового преимущества') ON CONFLICT (slug) DO NOTHING`,
   `UPDATE store_items SET coins_reward = 5000000, badge_text = CASE WHEN badge_text = '+1500 монет' THEN '+5 млн монет' ELSE badge_text END WHERE slug = 'gems_starter_pack' AND coins_reward = 1500`,
