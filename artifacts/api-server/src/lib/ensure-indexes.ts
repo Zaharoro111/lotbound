@@ -41,6 +41,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS global_chat_player_idx ON global_chat_messages (player_id, id)`,
   `ALTER TABLE global_chat_messages ADD COLUMN IF NOT EXISTS sticker text`,
   // Donation packs give millions of coins (they used to give a few thousand). Only the old values change.
+  // "El Patron": an invented mafia-boss avatar sold for gems in the store.
+  `INSERT INTO store_items (slug, category, name, description, price_gems, rarity, is_active, is_roulette_prize, badge_text, balance_note) VALUES ('avatar_premium_el_patron', 'avatar', 'Эль Патрон', 'Босс мафии: густые усы, сигара, золотая цепь и вилла на закате. Вымышленный персонаж.', 1200, 'legendary', true, false, 'БОСС', 'Косметический аватар профиля, без игрового преимущества') ON CONFLICT (slug) DO NOTHING`,
   `UPDATE store_items SET coins_reward = 5000000, badge_text = CASE WHEN badge_text = '+1500 монет' THEN '+5 млн монет' ELSE badge_text END WHERE slug = 'gems_starter_pack' AND coins_reward = 1500`,
   `UPDATE store_items SET coins_reward = 10000000 WHERE slug = 'vip_pass_30d' AND coins_reward = 1000`,
   `UPDATE store_items SET coins_reward = 20000000 WHERE slug = 'gems_magnate_vault' AND coins_reward = 5000`,

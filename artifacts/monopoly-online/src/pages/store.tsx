@@ -140,16 +140,18 @@ export default function Store() {
     });
   };
 
+  // Shop avatars (avatar_premium_*) are sold for gems; the other avatars only come from the wheel.
+  const shopAvatar = (i: { category: string; slug: string }) => i.category === "avatar" && i.slug.startsWith("avatar_premium_");
   const list = (items.data ?? []).filter((i) =>
     i.isActive &&
-    (cat === "all" ? i.category !== "avatar" : i.category === cat) &&
-    (cat !== "avatar" || !!me?.ownedItemIds.includes(i.id)),
+    (cat === "all" ? i.category !== "avatar" || shopAvatar(i) : i.category === cat) &&
+    (cat !== "avatar" || shopAvatar(i) || !!me?.ownedItemIds.includes(i.id)),
   );
   const canWinRoulettePrize = (items.data ?? []).some((item) =>
     item.isActive && item.isRoulettePrize && !me?.ownedItemIds.includes(item.id) && (!item.isVipExclusive || me?.isVip),
   );
   const canWinAvatarPrize = (items.data ?? []).some((item) =>
-    item.isActive && item.category === "avatar" && !me?.ownedItemIds.includes(item.id),
+    item.isActive && item.category === "avatar" && !shopAvatar(item) && !me?.ownedItemIds.includes(item.id),
   );
 
   const spinRoulette = () => {

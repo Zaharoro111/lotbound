@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { leaderPhoto, leaderQid } from "@/lib/leaders";
 import catCredits from "@/lib/cat-credits.json";
 import { GachiAvatar } from "@/components/gachi-avatar";
+import { ElPatronAvatar } from "@/components/el-patron-avatar";
 
 const BACKGROUNDS = ["#14293A", "#332044", "#173B35", "#483020", "#26315B", "#4B2634", "#234A54", "#3D3D26"];
 const ASSETS = import.meta.env.BASE_URL;
@@ -57,6 +58,10 @@ export function AvatarArtwork({ slug, className }: { slug: string; className?: s
         title={credit ? `Фото: ${credit.author} · ${credit.license} · Wikimedia Commons` : undefined}
         className={cn("block h-full w-full rounded-full object-cover", className)} />
     );
+  }
+
+  if (slug === "avatar_premium_el_patron") {
+    return <ElPatronAvatar className={className} />;
   }
 
   if (slug.startsWith("avatar_gachi_")) {

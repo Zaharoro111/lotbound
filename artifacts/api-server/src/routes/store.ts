@@ -97,7 +97,7 @@ router.post("/store/purchase", async (req, res): Promise<void> => {
     if (!item || !item.isActive) return { ok: false as const, error: "Store item not available", status: 404 };
     if (!lockedPlayer) return { ok: false as const, error: "Player not found", status: 404 };
     if (item.isVipExclusive && !hasActiveVip(lockedPlayer)) return { ok: false as const, error: "VIP membership is required", status: 403 };
-    if (item.category === "avatar") {
+    if (item.category === "avatar" && !item.slug.startsWith("avatar_premium_")) {
       return { ok: false as const, error: "Avatar items are awarded only by the avatar roulette", status: 400 };
     }
     if (item.category === "battle_pass" && lockedPlayer.battlePassPremium) {

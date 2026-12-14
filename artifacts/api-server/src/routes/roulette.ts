@@ -56,8 +56,10 @@ function serializePrize(row: typeof storeItemsTable.$inferSelect) {
 }
 
 /** Which wheel can give an item: leaders have their own wheel so they do not crowd out the other avatars. */
-function wheelOf(item: Pick<typeof storeItemsTable.$inferSelect, "category" | "slug">): "cosmetic" | "avatar" | "leader" {
+function wheelOf(item: Pick<typeof storeItemsTable.$inferSelect, "category" | "slug">): "cosmetic" | "avatar" | "leader" | "shop" {
   if (item.category !== "avatar") return "cosmetic";
+  // Shop avatars are bought for gems, never won.
+  if (item.slug.startsWith("avatar_premium_")) return "shop";
   return isLeaderSlug(item.slug) ? "leader" : "avatar";
 }
 
