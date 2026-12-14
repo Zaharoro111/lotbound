@@ -15,6 +15,8 @@ import { AnnouncementBanner } from "@/components/announcement-banner";
 import { GlobalChat } from "@/components/global-chat";
 import { TempleBadge } from "@/components/temple-badge";
 
+import { ContactLinks } from "@/components/contact-links";
+
 const HelpCenter = lazy(() => import("@/components/help-center").then((m) => ({ default: m.HelpCenter })));
 
 function HelpCenterPlaceholder() {
@@ -166,7 +168,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       {!isGame && <AnnouncementBanner />}
-      <main className={cn("flex-1", isGame ? "pb-3" : "pb-20 lg:pb-0")}>{children}</main>
+      <main className={cn("flex-1", isGame ? "pb-3" : "pb-20 lg:pb-0")}>{children}{!isGame && <ContactLinks className="mx-auto max-w-3xl px-4 py-8" />}</main>
       <PackWatcher />
       {!isGame && <GlobalChat />}
       {!isGame && <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur grid" style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}>

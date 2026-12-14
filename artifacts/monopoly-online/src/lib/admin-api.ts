@@ -60,6 +60,7 @@ export interface PlayerDetails {
   isMuted: boolean;
   banReason: string | null;
   clan: { name: string; tag: string; role: string } | null;
+  visits: { ip: string; country: string | null; kind: string; referrer: string | null; embed: string | null; createdAt: string }[];
   purchases: { count: number; totalUsd: number };
   rooms: { id: number; name: string; status: string; isHost: boolean; eliminated: boolean }[];
   history: { id: number; actorUsername: string; action: string; details: string; createdAt: string }[];

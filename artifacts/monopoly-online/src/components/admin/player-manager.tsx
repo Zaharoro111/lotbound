@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import {
-  Ban, Clock, Crown, DoorClosed, ExternalLink, MicOff, Pencil, RotateCcw, Search, Shield, Trash2, UserX, Users,
+  Ban, Clock, Crown, DoorClosed, ExternalLink, Globe, MicOff, Pencil, RotateCcw, Search, Shield, Trash2, UserX, Users,
 } from "lucide-react";
 import {
   useModeratePlayer, getGetAdminSummaryQueryKey, getListAdminPlayersQueryKey, getListAuditLogsQueryKey, getListRoomsQueryKey,
@@ -229,6 +229,17 @@ function ProfileTab({ p }: { p: PlayerDetails }) {
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      <div>
+        <h4 className="text-sm font-bold mb-2 flex items-center gap-1.5"><Globe className="h-4 w-4" />{at("ip_history")}</h4>
+        {(p.visits ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{at("no_visits")}</p> : (
+          <ul className="space-y-1 text-xs" data-testid="player-visits">
+            {p.visits.map((v, i) => (
+              <li key={i} className="flex flex-wrap gap-2"><span className="text-muted-foreground whitespace-nowrap">{new Date(v.createdAt).toLocaleString()}</span><span className="font-mono text-primary select-all">{v.ip}</span>{v.country && <span>{v.country}</span>}<span className="text-muted-foreground truncate">{v.embed ?? v.referrer ?? ""}</span></li>
+            ))}
+          </ul>
         )}
       </div>
 

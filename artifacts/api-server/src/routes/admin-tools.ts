@@ -10,6 +10,7 @@ import {
   clansTable,
   clanMembershipsTable,
   siteSettingsTable,
+  playerVisitsTable,
   type PlayerRow,
 } from "@workspace/db";
 import { liveLobbyStats, normalizeLobbyStats, readLobbyStats, saveLobbyStats } from "../lib/lobby-stats";
@@ -160,7 +161,7 @@ router.get("/admin/players/:playerId/details", async (req, res): Promise<void> =
   }
 
   const label = playerLabel(player);
-  const [rooms, clanRows, [orders], logs] = await Promise.all([
+  const [rooms, clanRows, [orders], logs, visits] = await Promise.all([
     activeRoomsOf(id),
     db
       .select({ name: clansTable.name, tag: clansTable.tag, role: clanMembershipsTable.role })
@@ -177,6 +178,12 @@ router.get("/admin/players/:playerId/details", async (req, res): Promise<void> =
       .where(and(eq(moderationLogsTable.targetType, "player"), sql`${moderationLogsTable.targetId} like ${`%(#${id})`}`))
       .orderBy(desc(moderationLogsTable.createdAt))
       .limit(15),
+    db
+      .select()
+      .from(playerVisitsTable)
+      .where(eq(playerVisitsTable.playerId, id))
+      .orderBy(desc(playerVisitsTable.createdAt))
+      .limit(5),
   ]);
 
   res.json({
@@ -197,6 +204,7 @@ router.get("/admin/players/:playerId/details", async (req, res): Promise<void> =
     isMuted: player.isMuted,
     banReason: player.banReason,
     clan: clanRows[0] ?? null,
+    visits: visits.map((v) => ({ ip: v.ip, country: v.country, kind: v.kind, referrer: v.referrer, embed: v.embed, createdAt: v.createdAt.toISOString() })),
     purchases: { count: orders?.count ?? 0, totalUsd: Number((orders?.totalUsd ?? 0).toFixed(2)) },
     rooms: rooms.map((room) => ({
       id: room.id,

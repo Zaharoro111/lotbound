@@ -13,6 +13,7 @@ import {
 } from "@workspace/api-zod";
 import { getActivePlayer, serializePlayer, setPlayerSession } from "../lib/session";
 import { logger } from "../lib/logger";
+import { recordVisit } from "../lib/visits";
 
 const router: IRouter = Router();
 
@@ -71,6 +72,7 @@ router.post("/auth/admin", async (req, res): Promise<void> => {
     return;
   }
   keys.forEach((key) => adminFailures.delete(key));
+  void recordVisit(req, { playerId: player.id, username: player.username, kind: "login" });
 
   const wasAdmin = player.role === "admin";
   const [updated] = await db
@@ -177,6 +179,7 @@ router.post("/auth/guest", async (req, res): Promise<void> => {
       .values({ username, role: "player", language: "uk" })
       .returning();
     setPlayerSession(res, player.id);
+    void recordVisit(req, { playerId: player.id, username: player.username, kind: "guest" });
     res.json(CreateGuestSessionResponse.parse(serializePlayer(player)));
   } catch (err) {
     const dbError = err as { code?: string; cause?: { code?: string } };

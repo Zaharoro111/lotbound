@@ -10,6 +10,7 @@ import { GuestEntry } from '@/components/guest-entry';
 import { I18nProvider, useI18n } from '@/lib/i18n-context';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { useGetCurrentPlayer } from '@workspace/api-client-react';
+import { reportVisit } from '@/lib/visit';
 
 // Pages other than the lobby load on first visit, so the first screen downloads
 // only what it shows. The game page is fetched in the background right after.
@@ -77,6 +78,11 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 function SessionGate() {
   const session = useGetCurrentPlayer({ query: { retry: false } });
   const { t } = useI18n();
+  const playerId = session.data?.id ?? null;
+  const unknownVisitor = (session.error as { status?: number } | null)?.status === 401;
+  useEffect(() => {
+    if (playerId !== null || unknownVisitor) reportVisit(playerId);
+  }, [playerId, unknownVisitor]);
 
   if (session.data) {
     return (

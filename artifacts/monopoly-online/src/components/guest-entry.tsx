@@ -10,6 +10,7 @@ import {
 } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n-context";
+import { ContactLinks } from "@/components/contact-links";
 import { errMsg } from "@/components/shell";
 
 const PLAY_NOW = {
@@ -145,6 +146,7 @@ export function GuestEntry() {
           )}
         </form>
       </section>
+      <ContactLinks className="mt-6 w-full max-w-md" />
     </main>
   );
 }

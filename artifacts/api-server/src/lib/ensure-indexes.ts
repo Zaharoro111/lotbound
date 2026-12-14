@@ -52,6 +52,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS donation_payments (id serial PRIMARY KEY, code text NOT NULL CONSTRAINT donation_payments_code_unique UNIQUE, player_id integer REFERENCES players(id) ON DELETE SET NULL, username text NOT NULL, item_id integer NOT NULL REFERENCES store_items(id), item_name text NOT NULL, amount_uah integer NOT NULL, status text NOT NULL DEFAULT 'pending', paid_kop integer, mono_tx_id text, confirmed_by text, created_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz)`,
   `CREATE TABLE IF NOT EXISTS mono_jar_transactions (id text PRIMARY KEY, amount_kop integer NOT NULL, comment text NOT NULL DEFAULT '', description text NOT NULL DEFAULT '', matched_code text, tx_time timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS site_settings (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS player_visits (id serial PRIMARY KEY, player_id integer REFERENCES players(id) ON DELETE SET NULL, username text, kind text NOT NULL DEFAULT 'visit', ip text NOT NULL, forwarded text, country text, user_agent text, referrer text, embed text, path text, created_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS player_visits_created_idx ON player_visits (created_at)`,
+  `CREATE INDEX IF NOT EXISTS player_visits_player_idx ON player_visits (player_id, created_at)`,
 ];
 
 /** Runs before the server accepts requests. */
