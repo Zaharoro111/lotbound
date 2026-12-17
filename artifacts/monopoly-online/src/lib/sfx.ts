@@ -95,6 +95,19 @@ export const sfx = {
       tone(900 + Math.random() * 500, at, 0.03, 0.05, "square");
     }
   },
+  /** Drum roll, impact and a brass fanfare for the legendary leader reveal. */
+  legendary() {
+    for (let i = 0; i < 14; i += 1) noise(i * 0.032, 0.05, 0.12 + i * 0.012, 260 + i * 25);
+    tone(70, 0.5, 0.9, 0.5, "sine", 35);
+    noise(0.5, 0.5, 0.35, 140);
+    const fanfare: [number, number, number][] = [[392, 0.62, 0.16], [523, 0.8, 0.16], [659, 0.98, 0.16], [784, 1.16, 0.75]];
+    for (const [f, at, dur] of fanfare) {
+      tone(f, at, dur, 0.16, "sawtooth");
+      tone(f * 1.005, at, dur, 0.09, "square");
+    }
+    for (const f of [523, 659, 784, 1046]) tone(f, 1.16, 1.4, 0.07, "triangle");
+    for (let i = 0; i < 8; i += 1) tone(1800 + Math.random() * 1600, 1.2 + i * 0.09, 0.18, 0.05, "sine");
+  },
   /** Money received. */
   coin() {
     tone(1318, 0, 0.12, 0.16, "sine");

@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Gem, Landmark } from "lucide-react";
 import { getGetCurrentPlayerQueryKey, getListStoreItemsQueryKey, useGetCurrentPlayer, type PlayerProfile, type StoreItem } from "@workspace/api-client-react";
 import { AvatarArtwork } from "@/components/avatar-artwork";
+import { LEGENDARY_LEADER_SLUGS, LegendaryDrop } from "@/components/legendary-drop";
 import { errMsg } from "@/components/shell";
 import { useToast } from "@/hooks/use-toast";
 import { adminFetch } from "@/lib/admin-api";
@@ -37,6 +38,8 @@ export function LeaderRoulette() {
   const label = useAvatarLabel();
   const [reel, setReel] = useState<Reel | null>(null);
   const [prize, setPrize] = useState<StoreItem | null>(null);
+  const [legendary, setLegendary] = useState<string | null>(null);
+  const closeLegendary = useCallback(() => setLegendary(null), []);
   const requestId = useRef<string | null>(null);
 
   const spin = useMutation({
@@ -89,6 +92,7 @@ export function LeaderRoulette() {
             transition={{ duration: reduceMotion ? 0.35 : 5, ease: [0.12, 0.82, 0.16, 1] }}
             onAnimationComplete={() => {
               setPrize(reel.prize);
+              if (LEGENDARY_LEADER_SLUGS.has(reel.prize.slug)) setLegendary(reel.prize.slug);
               setReel(null);
               void qc.invalidateQueries({ queryKey: getListStoreItemsQueryKey() });
             }}
@@ -114,6 +118,10 @@ export function LeaderRoulette() {
             </div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {legendary && <LegendaryDrop key={legendary} slug={legendary} name={nameOf(legendary)} onClose={closeLegendary} />}
       </AnimatePresence>
     </section>
   );
