@@ -72,6 +72,86 @@ function noise(start: number, dur: number, gain: number, filterFreq: number) {
   src.start(t);
 }
 
+
+/** Note name (C4, F#5, Bb3) to frequency. */
+function hz(name: string): number {
+  const m = name.match(/^([A-G])(#|b)?(\d)$/);
+  if (!m) return 440;
+  const base = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1] as "C"]!;
+  const semis = base + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) - 4) * 12;
+  return 440 * 2 ** (semis / 12);
+}
+
+type Voice = "trumpet" | "clarinet" | "zurna" | "guitar" | "accordion" | "bass";
+
+/** One instrument note: an oscillator through a low-pass filter with vibrato and an envelope. */
+function voice(kind: Voice, freq: number, start: number, dur: number, gain: number, bendTo?: number) {
+  const a = audio();
+  if (!a) return;
+  const t = a.ctx.currentTime + start;
+  const osc = a.ctx.createOscillator();
+  const filter = a.ctx.createBiquadFilter();
+  const g = a.ctx.createGain();
+  const shape: Record<Voice, OscillatorType> = { trumpet: "sawtooth", clarinet: "square", zurna: "sawtooth", guitar: "triangle", accordion: "sawtooth", bass: "sine" };
+  const cutoff: Record<Voice, number> = { trumpet: 2600, clarinet: 1700, zurna: 3800, guitar: 2400, accordion: 1500, bass: 600 };
+  osc.type = shape[kind];
+  osc.frequency.setValueAtTime(freq, t);
+  if (bendTo) osc.frequency.exponentialRampToValueAtTime(bendTo, t + dur);
+  filter.type = "lowpass";
+  filter.frequency.value = cutoff[kind];
+  if (kind === "trumpet" || kind === "clarinet" || kind === "zurna" || kind === "accordion") {
+    const lfo = a.ctx.createOscillator();
+    const depth = a.ctx.createGain();
+    lfo.frequency.value = kind === "zurna" ? 7 : 5.5;
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(freq * (kind === "accordion" ? 0.004 : 0.012), t + Math.min(0.25, dur));
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(t);
+    lfo.stop(t + dur + 0.05);
+  }
+  const attack = kind === "guitar" || kind === "bass" ? 0.005 : 0.03;
+  const release = kind === "guitar" ? dur : Math.min(0.08, dur * 0.3);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
+  if (kind === "guitar") g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  else {
+    g.gain.setValueAtTime(gain, t + Math.max(attack, dur - release));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  osc.connect(filter).connect(g).connect(a.out);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+}
+
+/** A drum hit: a pitched thump with a short noise slap on top. */
+function drum(start: number, gain: number, low = true) {
+  if (low) tone(110, start, 0.18, gain, "sine", 50);
+  noise(start, low ? 0.08 : 0.05, gain * (low ? 0.6 : 0.9), low ? 400 : 2200);
+}
+
+/** Plays a line of [note or "-" for a rest, beats] at the given beat length; returns its length in seconds. */
+function line(kind: Voice, notes: [string, number][], beat: number, start: number, gain: number, legato = 0.92): number {
+  let at = start;
+  for (const [name, beats] of notes) {
+    if (name !== "-") voice(kind, hz(name), at, beats * beat * legato, gain);
+    at += beats * beat;
+  }
+  return at - start;
+}
+
+/** Players whose win at the table gets its own tune instead of the usual fanfare. */
+const WINNER_THEMES: Record<string, "mexican" | "klezmer" | "georgian"> = {
+  anal_deboshyr: "mexican",
+  "маму єбав": "klezmer",
+  "маму ебал": "klezmer",
+  "хуйло": "georgian",
+};
+
+export function winnerTheme(username: string | null | undefined): "mexican" | "klezmer" | "georgian" | null {
+  if (!username) return null;
+  return WINNER_THEMES[username.trim().toLowerCase()] ?? null;
+}
+
 export const sfx = {
   /** Soft wooden tap when a token lands on a tile. */
   step() {
@@ -135,6 +215,82 @@ export const sfx = {
     tone(392, 0, 0.3, 0.16, "triangle");
     tone(329.63, 0.18, 0.3, 0.15, "triangle");
     for (const f of [261.63, 329.63, 392]) tone(f, 0.38, 1.1, 0.1, "triangle");
+  },
+  /** Mariachi: two trumpets in thirds over an oom-pa-pa guitar waltz. */
+  mexican() {
+    const beat = 0.3;
+    const lead: [string, number][] = [
+      ["E5", 1], ["C#5", 1], ["A4", 1], ["B4", 1], ["C#5", 1], ["D5", 1], ["E5", 2], ["F#5", 1], ["E5", 3],
+      ["D5", 1], ["B4", 1], ["G#4", 1], ["A4", 1], ["B4", 1], ["C#5", 1], ["B4", 1], ["G#4", 1], ["E5", 1], ["A5", 3],
+    ];
+    const second: [string, number][] = [
+      ["C#5", 1], ["A4", 1], ["E4", 1], ["G#4", 1], ["A4", 1], ["B4", 1], ["C#5", 2], ["D5", 1], ["C#5", 3],
+      ["B4", 1], ["G#4", 1], ["E4", 1], ["F#4", 1], ["G#4", 1], ["A4", 1], ["G#4", 1], ["E4", 1], ["B4", 1], ["C#5", 3],
+    ];
+    line("trumpet", lead, beat, 0, 0.13);
+    line("trumpet", second, beat, 0, 0.08);
+    const chords: [string, string[]][] = [
+      ["A2", ["C#4", "E4", "A4"]], ["E2", ["B3", "D4", "G#4"]], ["A2", ["C#4", "E4", "A4"]], ["A2", ["C#4", "E4", "A4"]],
+      ["E2", ["B3", "D4", "G#4"]], ["A2", ["C#4", "E4", "A4"]], ["E2", ["B3", "D4", "G#4"]], ["A2", ["C#4", "E4", "A4"]],
+    ];
+    chords.forEach(([root, triad], bar) => {
+      const at = bar * 3 * beat;
+      voice("bass", hz(root), at, beat * 0.9, 0.22);
+      for (const b of [1, 2]) for (const n of triad) voice("guitar", hz(n), at + b * beat, beat * 0.8, 0.05);
+    });
+    // The closing shake and a "grito" whoop.
+    voice("trumpet", hz("A5"), 24 * beat, 0.9, 0.12, hz("A5") * 1.03);
+    voice("trumpet", hz("C#6"), 24 * beat + 0.9, 0.5, 0.1, hz("A6"));
+  },
+  /** Klezmer in the freygish mode: a crying clarinet over oom-pah, and the second time round faster. */
+  klezmer() {
+    const phrase: [string, number][] = [
+      ["A4", 1], ["Bb4", 1], ["A4", 1], ["G4", 1], ["F#4", 1], ["G4", 1], ["A4", 2],
+      ["A4", 1], ["Bb4", 1], ["C5", 1], ["Bb4", 1], ["A4", 3], ["-", 1],
+      ["G4", 1], ["A4", 1], ["Bb4", 1], ["A4", 1], ["G4", 1], ["F#4", 1], ["Eb4", 1], ["F#4", 1], ["D4", 3], ["-", 1],
+    ];
+    let at = 0;
+    for (const beat of [0.24, 0.17]) {
+      const length = line("clarinet", phrase, beat, at, 0.12, 0.85);
+      // A sob (krekhts) slide at the end of each phrase.
+      voice("clarinet", hz("A4"), at + 7 * beat, beat * 0.6, 0.08, hz("G4"));
+      const bars = Math.round(length / (2 * beat));
+      for (let bar = 0; bar < bars; bar += 1) {
+        const minor = bar % 4 === 2;
+        const t0 = at + bar * 2 * beat;
+        voice("bass", hz(minor ? "G2" : "D3"), t0, beat * 0.7, 0.22);
+        for (const n of minor ? ["G3", "Bb3", "D4"] : ["D4", "F#4", "A4"]) voice("accordion", hz(n), t0 + beat, beat * 0.6, 0.035);
+        drum(t0, 0.1);
+      }
+      at += length;
+    }
+    voice("clarinet", hz("D5"), at, 0.7, 0.12, hz("D4"));
+  },
+  /** Lezginka: a fast doli drum, a shrill zurna and a pushing accordion. */
+  georgian() {
+    const beat = 0.15;
+    const zurna: [string, number][] = [
+      ["A4", 2], ["A4", 1], ["C5", 2], ["B4", 1], ["A4", 2], ["G4", 1], ["A4", 3],
+      ["E5", 2], ["D5", 1], ["C5", 2], ["B4", 1], ["C5", 2], ["B4", 1], ["A4", 3],
+      ["A4", 2], ["B4", 1], ["C5", 2], ["D5", 1], ["E5", 2], ["G5", 1], ["E5", 3],
+      ["D5", 2], ["C5", 1], ["B4", 2], ["G4", 1], ["A4", 6],
+    ];
+    const length = line("zurna", zurna, beat, 0, 0.1, 0.95);
+    const bars = Math.round(length / (6 * beat));
+    for (let bar = 0; bar < bars; bar += 1) {
+      const t0 = bar * 6 * beat;
+      // The doli: DUM . tek DUM tek tek
+      drum(t0, 0.32);
+      drum(t0 + 2 * beat, 0.12, false);
+      drum(t0 + 3 * beat, 0.26);
+      drum(t0 + 4 * beat, 0.12, false);
+      drum(t0 + 5 * beat, 0.14, false);
+      const chord = bar % 2 === 0 ? ["A3", "C4", "E4"] : ["G3", "B3", "D4"];
+      for (const off of [1, 4]) for (const n of chord) voice("accordion", hz(n), t0 + off * beat, beat * 1.6, 0.04);
+      voice("bass", hz(bar % 2 === 0 ? "A2" : "G2"), t0, beat * 2, 0.2);
+    }
+    drum(length, 0.4);
+    voice("zurna", hz("A5"), length, 0.8, 0.09, hz("A5") * 1.02);
   },
   /** Very short tick while a number counts up. */
   tick() {

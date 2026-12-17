@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { storeItemsTable, db } from "@workspace/db";
 import { LEADERS } from "./leaders-data";
 
@@ -8,6 +9,20 @@ import { LEADERS } from "./leaders-data";
  */
 export const LEADER_PREFIX = "avatar_leader_";
 export const isLeaderSlug = (slug: string) => slug.startsWith(LEADER_PREFIX);
+
+/** Leaders taken out of the game for good: off the wheel, out of every inventory, unequipped. */
+const RETIRED_LEADER_SLUGS = [`${LEADER_PREFIX}q7747`];
+
+export async function retireLeaderAvatars(): Promise<void> {
+  for (const slug of RETIRED_LEADER_SLUGS) {
+    await db.execute(sql`
+      WITH item AS (UPDATE store_items SET is_active = false WHERE slug = ${slug} RETURNING id)
+      UPDATE players SET
+        owned_item_ids = array_remove(owned_item_ids, (SELECT id FROM item)),
+        equipped_avatar = CASE WHEN equipped_avatar = ${slug} THEN 'none' ELSE equipped_avatar END
+      WHERE (SELECT id FROM item) = ANY(owned_item_ids) OR equipped_avatar = ${slug}`);
+  }
+}
 
 export async function seedLeaderAvatars(): Promise<void> {
   const rows = LEADERS.map(([qid, name, iso, current]) => ({

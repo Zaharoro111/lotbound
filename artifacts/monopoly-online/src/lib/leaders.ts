@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n-context";
 import { gachiIndex, gachiName } from "@/lib/gachi";
+import { footballId, footballerName } from "@/lib/footballers";
 
 /** Leader avatars (photos of heads of state and government). Names live in static files, one per language. */
 export const LEADER_PREFIX = "avatar_leader_";
@@ -34,6 +35,8 @@ export function useAvatarLabel() {
   const names = useLeaderNames();
   const regions = new Intl.DisplayNames([lang], { type: "region" });
   return (item: { slug: string; name: string }) => {
+    const footballer = footballId(item.slug);
+    if (footballer) return footballerName(footballer, lang) ?? item.name;
     const gachi = gachiIndex(item.slug);
     if (gachi !== null) return gachiName(gachi, lang);
     const flag = item.slug.match(/^avatar_flag_([a-z]{2})$/i)?.[1]?.toUpperCase();

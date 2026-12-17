@@ -19,6 +19,7 @@ import roomModesRouter from "./room-modes";
 import globalChatRouter from "./global-chat";
 import activityRouter from "./activity";
 import reportsRouter from "./reports";
+import tictactoeRouter from "./tictactoe";
 
 const router: IRouter = Router();
 
@@ -42,5 +43,6 @@ router.use(roomModesRouter);
 router.use(globalChatRouter);
 router.use(activityRouter);
 router.use(reportsRouter);
+router.use(tictactoeRouter);
 
 export default router;

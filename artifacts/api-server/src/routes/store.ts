@@ -1,4 +1,5 @@
 import { isLeaderSlug } from "../lib/leaders";
+import { isFootballSlug } from "../lib/footballers";
 import { Router, type IRouter } from "express";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, storeItemsTable, donationOrdersTable, playersTable } from "@workspace/db";
@@ -71,7 +72,7 @@ router.get("/store/items", async (req, res): Promise<void> => {
     .select()
     .from(storeItemsTable)
     .orderBy(asc(storeItemsTable.id)))
-    .filter((item) => !isLeaderSlug(item.slug) || owned.has(item.id));
+    .filter((item) => !(isLeaderSlug(item.slug) || isFootballSlug(item.slug)) || owned.has(item.id));
 
   res.json(ListStoreItemsResponse.parse(items.map(serializeStoreItem)));
 });

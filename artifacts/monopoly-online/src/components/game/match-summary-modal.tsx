@@ -6,7 +6,7 @@ import type { GamePlayer, GameState } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n-context";
 import { formatRentoriaMoney } from "@/components/shell";
-import { sfx } from "@/lib/sfx";
+import { sfx, winnerTheme } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
 const COUNT_MS = 2200;
@@ -118,9 +118,12 @@ export function MatchSummaryModal({ g, meGamePlayerId }: { g: GameState; meGameP
   useEffect(() => {
     if (!open || played.current) return;
     played.current = true;
-    if (iWon || meGamePlayerId === null) sfx.victory();
+    // Some players have their own victory tune, heard by the whole table.
+    const theme = winnerTheme(winner?.username);
+    if (theme) sfx[theme]();
+    else if (iWon || meGamePlayerId === null) sfx.victory();
     else sfx.matchOver();
-  }, [open, iWon, meGamePlayerId]);
+  }, [open, iWon, meGamePlayerId, winner?.username]);
 
   const capital = winner ? (g.winnerNetWorth ?? netWorth(g, winner)) : 0;
   const shown = useCountUp(capital, open, reduced);

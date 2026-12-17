@@ -6,7 +6,7 @@ import type { Lang } from "@/lib/i18n";
 import { sfx } from "@/lib/sfx";
 
 /** Leader prizes that get the full-screen reveal instead of the quiet result card. */
-export const LEGENDARY_LEADER_SLUGS = new Set(["avatar_leader_q7747"]);
+export const LEGENDARY_LEADER_SLUGS = new Set(["avatar_leader_q43723"]) // Benjamin Netanyahu;
 
 const TEXT: Record<Lang, { kicker: string; close: string }> = {
   uk: { kicker: "Легендарний дроп", close: "Натисни, щоб закрити" },

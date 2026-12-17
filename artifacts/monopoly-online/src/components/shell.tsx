@@ -1,7 +1,7 @@
 import { Suspense, lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MusicToggle } from "@/components/winter-decor";
 import { Link, useLocation } from "wouter";
-import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Church, Languages, AlertTriangle, RotateCcw, Backpack } from "lucide-react";
+import { BookOpen, Coins, Crown, Gem, LayoutGrid, Settings, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, Church, Grid3x3, Languages, AlertTriangle, RotateCcw, Backpack } from "lucide-react";
 import { InventoryBadge, PackWatcher } from "@/components/packs";
 import { useGetCurrentPlayer } from "@workspace/api-client-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -105,6 +105,7 @@ export function Shell({ children }: { children: ReactNode }) {
     { href: "/battle-pass", label: t("nav_battle_pass"), icon: Ticket },
     { href: "/clans", label: t("nav_clans"), icon: Users },
     { href: "/temple", label: t("nav_temple"), icon: Church },
+    { href: "/tictactoe", label: t("nav_ttt"), icon: Grid3x3 },
     { href: "/settings", label: t("nav_settings"), icon: Settings },
     ...(me && me.role !== "player" ? [{ href: "/admin", label: t("nav_admin"), icon: ShieldCheck }] : []),
   ];

@@ -24,6 +24,7 @@ const Admin = lazy(() => import('@/pages/admin'));
 const Clans = lazy(() => import('@/pages/clans'));
 const BattlePass = lazy(() => import('@/pages/battle-pass'));
 const Temple = lazy(() => import('@/pages/temple'));
+const TicTacToe = lazy(() => import('@/pages/tictactoe'));
 
 function PageLoading() {
   return (
@@ -60,6 +61,7 @@ function Router() {
           <Route path="/battle-pass" component={BattlePass} />
           <Route path="/clans" component={Clans} />
           <Route path="/temple" component={Temple} />
+          <Route path="/tictactoe" component={TicTacToe} />
           <Route path="/settings" component={Settings} />
           <Route path="/admin" component={Admin} />
           <Route component={NotFound} />

@@ -1,4 +1,5 @@
-import { seedLeaderAvatars } from "./leaders";
+import { retireLeaderAvatars, seedLeaderAvatars } from "./leaders";
+import { seedFootballerAvatars } from "./footballers";
 import { PREMIUM_STICKER_ITEMS } from "./stickers";
 import { count, eq } from "drizzle-orm";
 import {
@@ -30,6 +31,8 @@ export function ensureSeeded(): Promise<void> {
 async function runSeed(): Promise<void> {
   await seedRouletteCosmetics();
   await seedLeaderAvatars();
+  await retireLeaderAvatars();
+  await seedFootballerAvatars();
   await db.insert(storeItemsTable).values(PREMIUM_STICKER_ITEMS.map((i) => ({
     ...i,
     category: "chat_pack",

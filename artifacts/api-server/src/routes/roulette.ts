@@ -15,11 +15,16 @@ import {
 } from "@workspace/api-zod";
 import { hasActiveVip, getActivePlayer, serializePlayer } from "../lib/session";
 import { isLeaderSlug } from "../lib/leaders";
+import { isFootballSlug } from "../lib/footballers";
 
 const router: IRouter = Router();
 const SPIN_COST_GEMS = 500;
 /** "Pocket Summit" (leader photos) costs more than the other avatar wheel. */
 const LEADER_SPIN_COST = 700;
+/** The football wheel (footballer jerseys). */
+const FOOTBALL_SPIN_COST = 400;
+
+type Wheel = "cosmetic" | "avatar" | "leader" | "football";
 
 function serializePrize(row: typeof storeItemsTable.$inferSelect) {
   return {
@@ -56,10 +61,11 @@ function serializePrize(row: typeof storeItemsTable.$inferSelect) {
 }
 
 /** Which wheel can give an item: leaders have their own wheel so they do not crowd out the other avatars. */
-function wheelOf(item: Pick<typeof storeItemsTable.$inferSelect, "category" | "slug">): "cosmetic" | "avatar" | "leader" | "shop" {
+function wheelOf(item: Pick<typeof storeItemsTable.$inferSelect, "category" | "slug">): Wheel | "shop" {
   if (item.category !== "avatar") return "cosmetic";
   // Shop avatars are bought for gems, never won.
   if (item.slug.startsWith("avatar_premium_")) return "shop";
+  if (isFootballSlug(item.slug)) return "football";
   return isLeaderSlug(item.slug) ? "leader" : "avatar";
 }
 
@@ -73,7 +79,7 @@ function drawPrize(
 async function spinRoulette(
   req: Request,
   res: Response,
-  wheel: "cosmetic" | "avatar" | "leader",
+  wheel: Wheel,
 ): Promise<void> {
   const player = await getActivePlayer(req, res);
   const parsed = wheel !== "cosmetic"
@@ -84,7 +90,7 @@ async function spinRoulette(
     return;
   }
 
-  const spinCost = wheel === "cosmetic" ? SPIN_COST_GEMS : wheel === "leader" ? LEADER_SPIN_COST : 300;
+  const spinCost = wheel === "cosmetic" ? SPIN_COST_GEMS : wheel === "leader" ? LEADER_SPIN_COST : wheel === "football" ? FOOTBALL_SPIN_COST : 300;
   const result = await db.transaction(async (tx) => {
     const [lockedPlayer] = await tx.select().from(playersTable).where(eq(playersTable.id, player.id)).for("update");
     if (!lockedPlayer) return { ok: false as const, error: "Player not found", status: 404 };
@@ -132,7 +138,7 @@ async function spinRoulette(
     if (!prize) {
       return {
         ok: false as const,
-        error: wheel === "leader" ? "All leader avatars are already owned" : wheel === "avatar" ? "All avatar prizes are already owned" : "All roulette cosmetics are already owned",
+        error: wheel === "leader" ? "All leader avatars are already owned" : wheel === "football" ? "All footballers are already owned" : wheel === "avatar" ? "All avatar prizes are already owned" : "All roulette cosmetics are already owned",
         status: 409,
       };
     }
@@ -179,6 +185,10 @@ router.post("/store/avatar-roulette/spin", async (req, res): Promise<void> => {
 
 router.post("/store/leader-roulette/spin", async (req, res): Promise<void> => {
   await spinRoulette(req, res, "leader");
+});
+
+router.post("/store/football-roulette/spin", async (req, res): Promise<void> => {
+  await spinRoulette(req, res, "football");
 });
 
 export default router;

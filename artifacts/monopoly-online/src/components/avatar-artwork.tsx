@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 import { leaderPhoto, leaderQid } from "@/lib/leaders";
+import { footballId } from "@/lib/footballers";
+import { FootballerAvatar } from "@/components/footballer-avatar";
 import catCredits from "@/lib/cat-credits.json";
 import { GachiAvatar } from "@/components/gachi-avatar";
 import { ElPatronAvatar } from "@/components/el-patron-avatar";
@@ -33,6 +35,9 @@ export function AvatarArtwork({ slug, className }: { slug: string; className?: s
   const country = slug.match(/^avatar_flag_([a-z]{2})$/i)?.[1];
   const number = itemNumber(slug);
   const background = BACKGROUNDS[number % BACKGROUNDS.length];
+
+  const footballer = footballId(slug);
+  if (footballer) return <FootballerAvatar id={footballer} className={cn("rounded-full", className)} />;
 
   const leader = leaderQid(slug);
   if (leader) {

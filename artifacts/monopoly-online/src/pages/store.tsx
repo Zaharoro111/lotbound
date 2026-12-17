@@ -11,9 +11,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n-context";
 import { ErrorState, PageHeader, errMsg } from "@/components/shell";
+import { SpinReel, buildReel } from "@/components/spin-reel";
 import { AvatarArtwork } from "@/components/avatar-artwork";
 import { useAvatarLabel } from "@/lib/leaders";
 import { LeaderRoulette } from "@/components/leader-roulette";
+import { FootballRoulette } from "@/components/football-roulette";
 import { PACK_STICKERS, Sticker, type StickerPackId } from "@/components/stickers";
 import { DonateDialog, DonateHero, PendingDonations, uahPrice, useDonateConfig, useDonateT, type DonatePayment } from "@/components/donate";
 
@@ -51,7 +53,7 @@ export default function Store() {
     runId: string;
     items: StoreItem[];
     prize: StoreItem;
-    targetX: number;
+    winnerIndex: number;
   } | null>(null);
   const rouletteRequestId = useRef<string | null>(null);
   const rouletteRunningRef = useRef(false);
@@ -61,7 +63,7 @@ export default function Store() {
     runId: string;
     items: StoreItem[];
     prize: StoreItem;
-    targetX: number;
+    winnerIndex: number;
   } | null>(null);
   const avatarRouletteRequestId = useRef<string | null>(null);
   const avatarRouletteRunningRef = useRef(false);
@@ -78,16 +80,8 @@ export default function Store() {
           !result.player.ownedItemIds.includes(item.id) &&
           (!item.isVipExclusive || result.player.isVip),
         );
-        const reelItems = Array.from({ length: 28 }, () =>
-          fillers[Math.floor(Math.random() * fillers.length)] ?? result.prize,
-        );
-        reelItems.push(result.prize);
-        setRouletteReel({
-          runId: crypto.randomUUID(),
-          items: reelItems,
-          prize: result.prize,
-          targetX: -((reelItems.length - 1) * 112 + 52),
-        });
+        const reel = buildReel(result.prize, () => fillers[Math.floor(Math.random() * fillers.length)] ?? result.prize);
+        setRouletteReel({ runId: crypto.randomUUID(), items: reel.items, prize: result.prize, winnerIndex: reel.winnerIndex });
       },
       onError: (e) => {
         rouletteRunningRef.current = false;
@@ -107,16 +101,8 @@ export default function Store() {
           item.id !== result.prize.id &&
           !result.player.ownedItemIds.includes(item.id),
         );
-        const reelItems = Array.from({ length: 28 }, () =>
-          fillers[Math.floor(Math.random() * fillers.length)] ?? result.prize,
-        );
-        reelItems.push(result.prize);
-        setAvatarRouletteReel({
-          runId: crypto.randomUUID(),
-          items: reelItems,
-          prize: result.prize,
-          targetX: -((reelItems.length - 1) * 112 + 52),
-        });
+        const reel = buildReel(result.prize, () => fillers[Math.floor(Math.random() * fillers.length)] ?? result.prize);
+        setAvatarRouletteReel({ runId: crypto.randomUUID(), items: reel.items, prize: result.prize, winnerIndex: reel.winnerIndex });
       },
       onError: (e) => {
         avatarRouletteRunningRef.current = false;
@@ -234,48 +220,30 @@ export default function Store() {
           </div>
         )}
         {rouletteReel && (
-          <div
-            className="relative mt-5 h-32 overflow-hidden rounded-xl border border-secondary/35 bg-[#0A111B] shadow-inner"
-            data-testid="roulette-reel"
-            aria-label={t("roulette_spinning")}
-          >
-            <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[3px] -translate-x-1/2 rounded-full bg-primary shadow-[0_0_14px_rgba(245,197,24,0.85)]" />
-            <motion.div
-              key={rouletteReel.runId}
-              initial={{ x: 0 }}
-              animate={{ x: rouletteReel.targetX }}
-              transition={{
-                duration: reduceMotion ? 0.35 : 5,
-                ease: [0.12, 0.82, 0.16, 1],
-              }}
-              onAnimationComplete={() => {
-                setRoulettePrize(rouletteReel.prize);
-                setJustBought(rouletteReel.prize);
-                setRouletteRolling(false);
-                rouletteRunningRef.current = false;
-                setRouletteReel(null);
-              }}
-              className="absolute left-1/2 top-1/2 flex -translate-y-1/2 gap-2"
-            >
-              {rouletteReel.items.map((item, index) => {
-                const Icon = CAT_ICON[item.category] ?? Gem;
-                const winner = index === rouletteReel.items.length - 1;
-                return (
-                  <div
-                    key={`${rouletteReel.runId}-${index}`}
-                    className={cn(
-                      "grid h-28 w-[104px] shrink-0 place-items-center rounded-lg border bg-card/95 p-2 text-center shadow-md",
-                      winner ? "border-primary/80" : "border-border",
-                    )}
-                  >
-                    <Icon className={cn("h-6 w-6", winner ? "text-primary" : "text-secondary")} />
-                    <span className="line-clamp-2 text-[10px] font-semibold leading-tight">{itemLabel(item)}</span>
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground">{t(`rarity_${item.rarity}` as TKey)}</span>
-                  </div>
-                );
-              })}
-            </motion.div>
-          </div>
+          <SpinReel
+            runId={rouletteReel.runId}
+            items={rouletteReel.items}
+            winnerIndex={rouletteReel.winnerIndex}
+            height="h-32"
+            testid="roulette-reel"
+            onDone={() => {
+              setRoulettePrize(rouletteReel.prize);
+              setJustBought(rouletteReel.prize);
+              setRouletteRolling(false);
+              rouletteRunningRef.current = false;
+              setRouletteReel(null);
+            }}
+            renderItem={(item, { winner, landed }) => {
+              const Icon = CAT_ICON[item.category] ?? Gem;
+              return (
+                <>
+                  <Icon className={cn("h-6 w-6", winner && landed ? "text-primary" : "text-secondary")} />
+                  <span className="line-clamp-2 text-[10px] font-semibold leading-tight">{itemLabel(item)}</span>
+                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground">{t(`rarity_${item.rarity}` as TKey)}</span>
+                </>
+              );
+            }}
+          />
         )}
         <AnimatePresence mode="wait">
           {roulettePrize && (
@@ -332,39 +300,27 @@ export default function Store() {
           </div>
         )}
         {avatarRouletteReel && (
-          <div
-            className="relative mt-5 h-32 overflow-hidden rounded-xl border border-primary/35 bg-[#0A111B] shadow-inner"
-            data-testid="avatar-roulette-reel"
-            aria-label={t("roulette_spinning")}
-          >
-            <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[3px] -translate-x-1/2 rounded-full bg-primary shadow-[0_0_14px_rgba(245,197,24,0.85)]" />
-            <motion.div
-              key={avatarRouletteReel.runId}
-              initial={{ x: 0 }}
-              animate={{ x: avatarRouletteReel.targetX }}
-              transition={{ duration: reduceMotion ? 0.35 : 5, ease: [0.12, 0.82, 0.16, 1] }}
-              onAnimationComplete={() => {
-                setAvatarRoulettePrize(avatarRouletteReel.prize);
-                setJustBought(avatarRouletteReel.prize);
-                setAvatarRouletteRolling(false);
-                avatarRouletteRunningRef.current = false;
-                setAvatarRouletteReel(null);
-              }}
-              className="absolute left-1/2 top-1/2 flex -translate-y-1/2 gap-2"
-            >
-              {avatarRouletteReel.items.map((item, index) => {
-                const winner = index === avatarRouletteReel.items.length - 1;
-                return (
-                  <div key={`${avatarRouletteReel.runId}-${index}`}
-                    className={cn("grid h-28 w-[104px] shrink-0 place-items-center rounded-lg border bg-card/95 p-2 text-center shadow-md", winner ? "border-primary/80" : "border-border")}>
-                    <div className="h-14 w-14"><AvatarArtwork slug={item.slug} /></div>
-                    <span className="line-clamp-2 text-[10px] font-semibold leading-tight">{itemLabel(item)}</span>
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground">{t(`rarity_${item.rarity}` as TKey)}</span>
-                  </div>
-                );
-              })}
-            </motion.div>
-          </div>
+          <SpinReel
+            runId={avatarRouletteReel.runId}
+            items={avatarRouletteReel.items}
+            winnerIndex={avatarRouletteReel.winnerIndex}
+            height="h-32"
+            testid="avatar-roulette-reel"
+            onDone={() => {
+              setAvatarRoulettePrize(avatarRouletteReel.prize);
+              setJustBought(avatarRouletteReel.prize);
+              setAvatarRouletteRolling(false);
+              avatarRouletteRunningRef.current = false;
+              setAvatarRouletteReel(null);
+            }}
+            renderItem={(item) => (
+              <>
+                <div className="h-14 w-14"><AvatarArtwork slug={item.slug} /></div>
+                <span className="line-clamp-2 text-[10px] font-semibold leading-tight">{itemLabel(item)}</span>
+                <span className="text-[9px] uppercase tracking-wider text-muted-foreground">{t(`rarity_${item.rarity}` as TKey)}</span>
+              </>
+            )}
+          />
         )}
         <AnimatePresence mode="wait">
           {avatarRoulettePrize && (
@@ -381,6 +337,7 @@ export default function Store() {
         </AnimatePresence>
       </section>
       <LeaderRoulette />
+      <FootballRoulette />
 
       <div className="flex gap-2 overflow-x-auto pb-2 mb-6 -mx-3 px-3">
         {CATS.map((c) => {

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Gem, Landmark } from "lucide-react";
 import { getGetCurrentPlayerQueryKey, getListStoreItemsQueryKey, useGetCurrentPlayer, type PlayerProfile, type StoreItem } from "@workspace/api-client-react";
 import { AvatarArtwork } from "@/components/avatar-artwork";
+import { SpinReel, buildReel } from "@/components/spin-reel";
 import { LEGENDARY_LEADER_SLUGS, LegendaryDrop } from "@/components/legendary-drop";
 import { errMsg } from "@/components/shell";
 import { useToast } from "@/hooks/use-toast";
@@ -34,7 +35,7 @@ const TEXT: Record<Lang, { kicker: string; title: string; desc: string; odds: st
   "es-MX": { kicker: "Cumbre de bolsillo", title: "Arma tu propio G8… mil", desc: "Jefes de Estado y de gobierno de todos los países, de 1988 a hoy. Fotos reales, sin notas diplomáticas.", odds: "Las mismas probabilidades para cada líder que aún no tienes", spin: "Convocar la cumbre por 700 gemas", credits: "Autores y licencias de las fotos", now: "En funciones", former: "Exmandatario" },
 };
 
-type Reel = { runId: string; slugs: string[]; prize: StoreItem; targetX: number };
+type Reel = { runId: string; slugs: string[]; prize: StoreItem; winnerIndex: number };
 
 /** Third wheel in the store: leader photos, kept apart so they do not crowd out the other avatars. */
 export function LeaderRoulette() {
@@ -61,9 +62,8 @@ export function LeaderRoulette() {
       requestId.current = null;
       qc.setQueryData(getGetCurrentPlayerQueryKey(), result.player);
       const pool = Object.keys(names.data ?? {});
-      const slugs = Array.from({ length: 28 }, () => `${LEADER_PREFIX}${pool[Math.floor(Math.random() * pool.length)] ?? ""}`);
-      slugs.push(result.prize.slug);
-      setReel({ runId: crypto.randomUUID(), slugs, prize: result.prize, targetX: -((slugs.length - 1) * 112 + 52) });
+      const built = buildReel(result.prize.slug, () => `${LEADER_PREFIX}${pool[Math.floor(Math.random() * pool.length)] ?? ""}`);
+      setReel({ runId: crypto.randomUUID(), slugs: built.items, prize: result.prize, winnerIndex: built.winnerIndex });
     },
     onError: (e) => { requestId.current = null; toast({ title: errMsg(e), variant: "destructive" }); },
   });
@@ -141,25 +141,24 @@ export function LeaderRoulette() {
       </div>
 
       {reel && (
-        <div className="relative mt-5 h-36 overflow-hidden rounded-xl border border-secondary/35 bg-[#0A111B] shadow-inner" data-testid="leader-roulette-reel">
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[3px] -translate-x-1/2 rounded-full bg-primary shadow-[0_0_14px_rgba(245,197,24,0.85)]" />
-          <motion.div key={reel.runId} initial={{ x: 0 }} animate={{ x: reel.targetX }}
-            transition={{ duration: reduceMotion ? 0.35 : 5, ease: [0.12, 0.82, 0.16, 1] }}
-            onAnimationComplete={() => {
-              setPrize(reel.prize);
-              if (LEGENDARY_LEADER_SLUGS.has(reel.prize.slug)) setLegendary(reel.prize.slug);
-              setReel(null);
-              void qc.invalidateQueries({ queryKey: getListStoreItemsQueryKey() });
-            }}
-            className="absolute left-1/2 top-1/2 flex -translate-y-1/2 gap-2">
-            {reel.slugs.map((slug, i) => (
-              <div key={`${reel.runId}-${i}`} className={cn("grid h-32 w-[104px] shrink-0 place-items-center rounded-lg border bg-card/95 p-2 text-center shadow-md", i === reel.slugs.length - 1 ? "border-primary/80" : "border-border")}>
-                <div className="h-14 w-14"><AvatarArtwork slug={slug} /></div>
-                <span className="line-clamp-2 text-[10px] font-semibold leading-tight">{nameOf(slug)}</span>
-              </div>
-            ))}
-          </motion.div>
-        </div>
+        <SpinReel
+          runId={reel.runId}
+          items={reel.slugs}
+          winnerIndex={reel.winnerIndex}
+          testid="leader-roulette-reel"
+          onDone={() => {
+            setPrize(reel.prize);
+            if (LEGENDARY_LEADER_SLUGS.has(reel.prize.slug)) setLegendary(reel.prize.slug);
+            setReel(null);
+            void qc.invalidateQueries({ queryKey: getListStoreItemsQueryKey() });
+          }}
+          renderItem={(slug) => (
+            <>
+              <div className="h-14 w-14"><AvatarArtwork slug={slug} /></div>
+              <span className="line-clamp-2 text-[10px] font-semibold leading-tight">{nameOf(slug)}</span>
+            </>
+          )}
+        />
       )}
 
       <AnimatePresence mode="wait">
