@@ -17,7 +17,81 @@ const TEXT: Record<Lang, { kicker: string; close: string }> = {
   "es-MX": { kicker: "Premio legendario", close: "Toca para cerrar" },
 };
 
-const AUTO_CLOSE_MS = 8000;
+const AUTO_CLOSE_MS = 9000;
+const CONFETTI_COLORS = ["#F5C518", "#FFF3B0", "#EF4444", "#3B82F6", "#22C55E", "#EC4899", "#FFFFFF", "#A855F7"];
+/** Phone buzz pattern (ms on/off): drum roll, a heavy hit, then a fanfare rhythm. */
+const VIBRATION = [40, 30, 40, 30, 40, 30, 320, 120, 90, 60, 90, 60, 450];
+
+type Piece = { x: number[]; y: number[]; rotate: number; flip: number; w: number; h: number; round: boolean; color: string; delay: number; duration: number };
+
+/** Two confetti cannons from the bottom corners, then a rain from the top. */
+function makeConfetti(): Piece[] {
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const pieces: Piece[] = [];
+  const pick = () => CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+  const size = () => {
+    const round = Math.random() < 0.25;
+    const w = 6 + Math.random() * 8;
+    return { round, w, h: round ? w : w * (0.4 + Math.random() * 0.5) };
+  };
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 70; i += 1) {
+      const startX = side * (vw / 2 - 20);
+      const peakX = startX - side * (vw * (0.15 + Math.random() * 0.55));
+      const peakY = -vh * (0.35 + Math.random() * 0.5);
+      pieces.push({
+        x: [startX, peakX, peakX - side * (40 + Math.random() * 120)],
+        y: [vh / 2 + 20, peakY, vh / 2 + 60],
+        rotate: (Math.random() - 0.5) * 1440,
+        flip: 2 + Math.floor(Math.random() * 6),
+        color: pick(),
+        delay: 0.5 + Math.random() * 0.35,
+        duration: 2.6 + Math.random() * 1.6,
+        ...size(),
+      });
+    }
+  }
+  for (let i = 0; i < 90; i += 1) {
+    const x = (Math.random() - 0.5) * vw;
+    pieces.push({
+      x: [x, x + (Math.random() - 0.5) * 160, x + (Math.random() - 0.5) * 260],
+      y: [-vh / 2 - 30, 0, vh / 2 + 60],
+      rotate: (Math.random() - 0.5) * 1080,
+      flip: 2 + Math.floor(Math.random() * 6),
+      color: pick(),
+      delay: 1.2 + Math.random() * 2.2,
+      duration: 3 + Math.random() * 2.5,
+      ...size(),
+    });
+  }
+  return pieces;
+}
+
+function Confetti() {
+  const pieces = useMemo(makeConfetti, []);
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden" style={{ perspective: 600 }}>
+      {pieces.map((p, i) => (
+        <motion.span
+          key={i}
+          className="absolute left-1/2 top-1/2"
+          style={{ width: p.w, height: p.h, marginLeft: -p.w / 2, marginTop: -p.h / 2, background: p.color, borderRadius: p.round ? "50%" : 2 }}
+          initial={{ x: p.x[0], y: p.y[0], rotate: 0, rotateX: 0, opacity: 0 }}
+          animate={{ x: p.x, y: p.y, rotate: p.rotate, rotateX: p.flip * 360, opacity: [0, 1, 1, 0] }}
+          transition={{
+            delay: p.delay,
+            duration: p.duration,
+            x: { delay: p.delay, duration: p.duration, times: [0, 0.35, 1], ease: "easeOut" },
+            y: { delay: p.delay, duration: p.duration, times: [0, 0.35, 1], ease: ["easeOut", "easeIn"] },
+            opacity: { delay: p.delay, duration: p.duration, times: [0, 0.05, 0.85, 1] },
+            ease: "linear",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function LegendaryDrop({ slug, name, onClose }: { slug: string; name: string; onClose: () => void }) {
   const { lang } = useI18n();
@@ -36,11 +110,15 @@ export function LegendaryDrop({ slug, name, onClose }: { slug: string; name: str
 
   useEffect(() => {
     sfx.legendary();
+    // Phones buzz along with the reveal; desktops and iOS Safari simply ignore this.
+    const buzz = window.setTimeout(() => navigator.vibrate?.(VIBRATION), 250);
     const timer = window.setTimeout(onClose, AUTO_CLOSE_MS);
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(buzz);
+      navigator.vibrate?.(0);
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
@@ -72,8 +150,12 @@ export function LegendaryDrop({ slug, name, onClose }: { slug: string; name: str
       {/* Shake the whole stage when the photo lands. */}
       <motion.div
         className="relative flex flex-col items-center px-6 text-center"
-        animate={reduceMotion ? undefined : { x: [0, -14, 12, -9, 7, -4, 0], y: [0, 8, -7, 5, -3, 2, 0] }}
-        transition={{ delay: 0.55, duration: 0.6 }}
+        animate={reduceMotion ? undefined : {
+          x: [0, -26, 22, -18, 15, -11, 8, -5, 2, 0, 0, -10, 9, -6, 3, 0],
+          y: [0, 14, -12, 10, -8, 6, -4, 3, -1, 0, 0, 6, -5, 3, -1, 0],
+          rotate: [0, -1.5, 1.2, -0.9, 0.6, -0.3, 0, 0, 0, 0, 0, -0.6, 0.5, -0.2, 0, 0],
+        }}
+        transition={{ delay: 0.5, duration: 1.1, times: [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.82, 0.86, 0.9, 0.94, 0.97, 1] }}
       >
         <motion.div
           className="mb-5 font-display text-sm font-bold uppercase tracking-[0.5em] text-[#F5C518] sm:text-base"
@@ -134,6 +216,8 @@ export function LegendaryDrop({ slug, name, onClose }: { slug: string; name: str
           {tx.close}
         </motion.div>
       </motion.div>
+
+      {!reduceMotion && <Confetti />}
 
       {/* White flash at the moment of impact. */}
       {!reduceMotion && (
