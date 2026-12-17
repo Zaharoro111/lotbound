@@ -56,3 +56,4 @@ Thumbs.db
 
 # Generated launch and store assets
 /generated-artifacts/
+artifacts/api-server/dist-test/
