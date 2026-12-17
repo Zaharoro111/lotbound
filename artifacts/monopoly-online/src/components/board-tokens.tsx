@@ -2,6 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { AnimatePresence, motion } from "framer-motion";
 import type { GamePlayer } from "@workspace/api-client-react";
 import { sfx } from "@/lib/sfx";
+import { AvatarArtwork } from "@/components/avatar-artwork";
+
+function hasAvatar(avatar?: string | null): boolean {
+  return !!avatar && avatar !== "none" && avatar !== "default";
+}
 
 /**
  * Player tokens drawn in one overlay above the board.
@@ -448,15 +453,17 @@ export function BoardTokens({
             className="absolute left-0 top-0 will-change-transform"
           >
             <div
-              className="-translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white grid place-items-center font-display text-white shadow-[0_3px_10px_rgba(0,0,0,0.65)]"
+              className="relative overflow-hidden -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] grid place-items-center font-display text-white shadow-[0_3px_10px_rgba(0,0,0,0.65)]"
               style={{
                 width: "clamp(28px, 3.6vw, 52px)",
                 height: "clamp(28px, 3.6vw, 52px)",
+                // With an avatar the border carries the player's colour so tokens stay tellable apart.
+                borderColor: hasAvatar(p.avatar) ? p.color : "#FFFFFF",
                 background: `radial-gradient(circle at 35% 30%, ${p.color}, #0B1220 140%)`,
                 fontSize: "clamp(12px, 1.44vw, 22px)",
               }}
             >
-              {p.username[0]?.toUpperCase()}
+              {hasAvatar(p.avatar) ? <AvatarArtwork slug={p.avatar!} className="absolute inset-0" /> : p.username[0]?.toUpperCase()}
             </div>
           </div>
         </div>

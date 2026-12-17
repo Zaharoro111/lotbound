@@ -286,23 +286,26 @@ export function RentoriaCenter({
                 onClick={() => !isMe && mine && onOpenTradeWith(p.id)}
                 title={!isMe && mine ? t("new_trade") : p.username}
                 style={{ backgroundColor: `${p.color}30`, borderColor: `${p.color}80` }}
-                className="w-9 shrink-0 border-e flex flex-col items-center justify-center transition-colors hover:brightness-125 disabled:cursor-default sm:w-12"
+                className="w-11 shrink-0 border-e flex flex-col items-center justify-center gap-0.5 py-1 transition-colors hover:brightness-125 disabled:cursor-default sm:w-14"
               >
-                {isTurn ? (
-                  <>
-                    <span className="font-mono font-extrabold text-lg" style={{ color: p.color }} data-testid="timer-active-player">
+                {/* Avatar is always visible; trade and turn timer sit around it instead of replacing it. */}
+                <span className="relative">
+                  <Avatar name={p.username} size={32} color={p.color} avatar={p.avatar} frame={p.avatarFrame} effect={p.avatarEffect} />
+                  {!isTurn && !isMe && mine && !p.isBankrupt && (
+                    <span className="absolute -bottom-1 -end-1 z-20 grid h-4 w-4 place-items-center rounded-full border border-[#2B3D52] bg-[#1A2635]">
+                      <Handshake className="h-2.5 w-2.5" style={{ color: p.color }} />
+                    </span>
+                  )}
+                </span>
+                {isTurn && (
+                  <span className="font-mono font-extrabold text-xs leading-none tabular" style={{ color: p.color }} data-testid="timer-active-player">
                     <TurnCountdown
                       startedAt={g.turnStartedAt}
                       limitSec={g.room.turnTimerSec}
                       active={!p.isBot && ["roll", "action", "event_card_choice"].includes(g.turnPhase)}
                     />
-                    </span>
-                    <span className="text-[8px] leading-none text-[#94A9C0]">{t("sec")}</span>
-                  </>
-                ) : !isMe && mine && !p.isBankrupt ? (
-                  <Handshake className="h-5 w-5" style={{ color: p.color }} />
-                ) : (
-                  <Avatar name={p.username} size={24} color={p.color} avatar={p.avatar} frame={p.avatarFrame} effect={p.avatarEffect} />
+                    <span className="ms-0.5 text-[8px] font-normal text-[#94A9C0]">{t("sec")}</span>
+                  </span>
                 )}
               </button>
 
