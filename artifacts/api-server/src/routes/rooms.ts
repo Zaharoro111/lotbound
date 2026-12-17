@@ -47,6 +47,8 @@ import {
   ResolveAuctionParams,
   ResolveAuctionResponse,
   BuildHouseParams,
+  PayJailReleaseParams,
+  PayJailReleaseResponse,
   BuildHouseBody,
   BuildHouseResponse,
   UpdateRoomEconomyParams,
@@ -105,6 +107,8 @@ import {
   placeBid,
   resolveActiveAuction,
   buildHouseOnTile,
+  mustPayJailRelease,
+  payJailRelease,
   toggleMortgageTile,
   takeLoan,
   repayLoan,
@@ -1062,6 +1066,11 @@ router.post("/rooms/:roomId/roll", async (req, res): Promise<void> => {
     return;
   }
 
+  if (mustPayJailRelease(currentGp)) {
+    res.status(400).json({ error: "Спроби на дубль вичерпано: сплатіть 200 000$, щоб вийти з в'язниці" });
+    return;
+  }
+
   await refreshTempleEffect(currentGp);
   rollDiceForPlayer(state, currentGp);
   if (isTurnComplete(state)) {
@@ -1070,6 +1079,40 @@ router.post("/rooms/:roomId/roll", async (req, res): Promise<void> => {
   const updated = await saveRoomState(room, state);
   if (currentGp.playerId) await recordBattlePassTaskProgress(currentGp.playerId, "rolls");
   res.json(RollDiceResponse.parse(await buildGameStatePayload(updated)));
+});
+
+router.post("/rooms/:roomId/jail/pay", async (req, res): Promise<void> => {
+  const player = await getActivePlayer(req, res);
+  const params = PayJailReleaseParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [room] = await db.select().from(roomsTable).where(eq(roomsTable.id, params.data.roomId));
+  if (!room) {
+    res.status(404).json({ error: "Room not found" });
+    return;
+  }
+
+  const state = structuredClone(room.stateJson);
+  const currentGp = state.players.find((p) => p.id === state.currentTurnGamePlayerId);
+  if (!currentGp) {
+    res.status(400).json({ error: "Current turn player not found" });
+    return;
+  }
+  if (!canActFor(state, currentGp, player)) {
+    res.status(403).json({ error: "It is not your turn" });
+    return;
+  }
+
+  const result = payJailRelease(state, currentGp);
+  if (!result.ok) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+  const updated = await saveRoomState(room, state);
+  res.json(PayJailReleaseResponse.parse(await buildGameStatePayload(updated)));
 });
 
 router.post("/rooms/:roomId/event-card", async (req, res): Promise<void> => {

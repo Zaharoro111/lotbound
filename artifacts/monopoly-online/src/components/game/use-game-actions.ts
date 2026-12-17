@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { getGetRoomStateQueryKey, useJoinRoom, useStartRoom, useRollDice, useChooseEventCard, usePayLandingCharge, useDeclareBankruptcy, useBuyProperty, useDeclineProperty, usePlaceCasinoBet, usePlaceAuctionBid, useResolveAuction, useBuildHouse, useUpdateRoomEconomy, useToggleMortgage, useTakeBankLoan, useRepayBankLoan, useCreateTradeOffer, useRespondTradeOffer, useEndTurn, useSendChatMessage, useDeleteChatMessage, type GameState } from "@workspace/api-client-react";
+import { getGetRoomStateQueryKey, useJoinRoom, useStartRoom, useRollDice, usePayJailRelease, useChooseEventCard, usePayLandingCharge, useDeclareBankruptcy, useBuyProperty, useDeclineProperty, usePlaceCasinoBet, usePlaceAuctionBid, useResolveAuction, useBuildHouse, useUpdateRoomEconomy, useToggleMortgage, useTakeBankLoan, useRepayBankLoan, useCreateTradeOffer, useRespondTradeOffer, useEndTurn, useSendChatMessage, useDeleteChatMessage, type GameState } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg } from "@/components/shell";
 
@@ -20,6 +20,7 @@ export function useActions(roomId: number) {
     join: useJoinRoom(opts),
     start: useStartRoom(opts),
     roll: useRollDice(opts),
+    payJail: usePayJailRelease(opts),
     chooseCard: useChooseEventCard(opts),
     pay: usePayLandingCharge(opts),
     bankruptcy: useDeclareBankruptcy(opts),

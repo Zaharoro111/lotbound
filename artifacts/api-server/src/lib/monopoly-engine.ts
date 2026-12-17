@@ -37,6 +37,30 @@ export const TITLES_CATALOG: TitleDefinition[] = [
 export const BOARD_SIZE = 42;
 export const CASINO_MAX_BET = 500000;
 export const JAIL_VISIT_FEE = 50000;
+/** Bail to leave jail early, and the price once the free tries are used up. */
+export const JAIL_RELEASE_FEE = 200000;
+/** Turns a jailed player may try to roll a double for free. */
+export const JAIL_FREE_TRIES = 3;
+
+/** The jailed player used every free try: the next turn starts with paying bail. */
+export function mustPayJailRelease(gp: StoredGamePlayer): boolean {
+  return gp.inJail && gp.jailTurns >= JAIL_FREE_TRIES;
+}
+
+/** Pay the bail (confirmed with a button) and leave jail; the player then rolls as usual. */
+export function payJailRelease(state: StoredRoomState, gp: StoredGamePlayer): { ok: boolean; error?: string } {
+  if (state.currentTurnGamePlayerId !== gp.id || state.turnPhase !== "roll") {
+    return { ok: false, error: "Вийти з в'язниці можна на початку свого ходу" };
+  }
+  if (!gp.inJail) return { ok: false, error: "Ви не у в'язниці" };
+  if (!spendCash(gp, JAIL_RELEASE_FEE)) {
+    return { ok: false, error: `Потрібно ${fmtUsd(JAIL_RELEASE_FEE)}. Візьміть кредит або закладіть активи.` };
+  }
+  gp.inJail = false;
+  gp.jailTurns = 0;
+  addLog(state, "event", `${gp.username} сплачує ${fmtUsd(JAIL_RELEASE_FEE)} і виходить з в'язниці.`);
+  return { ok: true };
+}
 const JACKPOT_RENT_SHARE = 0.1;
 export type CasinoColor = "red" | "black" | "green";
 
@@ -570,24 +594,24 @@ export function rollDiceForPlayer(state: StoredRoomState, gp: StoredGamePlayer):
   const sum = d1 + d2;
   const isDouble = d1 === d2;
   state.lastDice = [d1, d2];
+  // Each roll of a turn (a double gives another) allows one more branch to be built.
+  state.rollsThisTurn = (state.rollsThisTurn ?? 0) + 1;
+  if (state.rollsThisTurn > 1) gp.lastBuildTurnNumber = undefined;
 
   if (gp.inJail) {
     if (isDouble) {
       gp.inJail = false;
       gp.jailTurns = 0;
-      addLog(state, "roll", `${gp.username} викидає дубль ${d1}:${d2} і виходить з в'язниці!`);
-    } else if (gp.jailTurns >= 2 && spendCash(gp, 50000)) {
-      gp.inJail = false;
-      gp.jailTurns = 0;
-      addLog(state, "roll", `${gp.username} сплатив заставу 50 000$ і вийшов з в'язниці (${d1}:${d2}).`);
+      addLog(state, "roll", `${gp.username} викидає дубль ${d1}:${d2} і виходить з в'язниці безкоштовно!`);
     } else {
       gp.jailTurns += 1;
+      const left = Math.max(0, JAIL_FREE_TRIES - gp.jailTurns);
       addLog(
         state,
         "roll",
-        gp.jailTurns > 2 && gp.cash < 50000
-          ? `${gp.username} не має 50 000$ на заставу і залишається у в'язниці.`
-          : `${gp.username} викидає ${d1}:${d2} і залишається у в'язниці.`,
+        left > 0
+          ? `${gp.username} викидає ${d1}:${d2} і залишається у в'язниці. Спроб на дубль: ${left}.`
+          : `${gp.username} викидає ${d1}:${d2}. Спроби вичерпано: наступного ходу треба сплатити ${fmtUsd(JAIL_RELEASE_FEE)}.`,
       );
       state.turnPhase = "end_turn";
       return;
@@ -926,7 +950,7 @@ export function buildHouseOnTile(
     return { ok: false, error: "Будувати можна лише під час свого ходу" };
   }
   if (gp.lastBuildTurnNumber === state.turnNumber) {
-    return { ok: false, error: "За один хід можна побудувати лише одну філію" };
+    return { ok: false, error: "За один кидок можна побудувати лише одну філію. Дубль дає ще одну." };
   }
   const tile = state.board[tileIndex];
   if (!tile || tile.type !== "property" || tile.ownerPlayerId !== gp.id) {
@@ -1190,6 +1214,14 @@ function strongBotFundBuilding(state: StoredRoomState, bot: StoredGamePlayer): v
 }
 
 function executeSingleBotTurn(state: StoredRoomState, bot: StoredGamePlayer, creditLimit: number): void {
+  if (mustPayJailRelease(bot)) {
+    const shortfall = JAIL_RELEASE_FEE - bot.cash;
+    if (shortfall > 0 && bot.debt + shortfall <= creditLimit) takeLoan(state, bot, shortfall, creditLimit);
+    if (!payJailRelease(state, bot).ok) {
+      declarePlayerBankruptcy(state, bot);
+      return;
+    }
+  }
   rollDiceForPlayer(state, bot);
   if (state.winnerGamePlayerId !== null) return;
 
@@ -1336,6 +1368,7 @@ export function advanceTurn(state: StoredRoomState): void {
     const nextPlayer = state.players[nextIdx];
     state.currentTurnGamePlayerId = nextPlayer.id;
     state.turnNumber += 1;
+    state.rollsThisTurn = 0;
     state.turnStartedAt = new Date().toISOString();
 
     if (nextPlayer.skipNextTurn) {

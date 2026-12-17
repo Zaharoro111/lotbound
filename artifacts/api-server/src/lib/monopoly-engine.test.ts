@@ -4,6 +4,10 @@ import type { StoredGamePlayer, StoredRoomState, StoredBoardTile } from "@worksp
 import {
   BOARD_SIZE,
   JAIL_VISIT_FEE,
+  JAIL_RELEASE_FEE,
+  JAIL_FREE_TRIES,
+  mustPayJailRelease,
+  payJailRelease,
   advanceTurn,
   botTurnDueAt,
   buildHouseOnTile,
@@ -288,6 +292,21 @@ describe("building", () => {
     assert.equal(buildHouseOnTile(s, p, group[0].index).ok, false);
   });
 
+  test("a double gives one more branch in the same turn", () => {
+    give(s, p, group);
+    p.position = 0;
+    s.turnPhase = "roll";
+    nextRoll(s, p, 2); // 1+1, a double
+    rollDiceForPlayer(s, p);
+    assert.equal(buildHouseOnTile(s, p, group[0].index).ok, true);
+    assert.equal(buildHouseOnTile(s, p, group[1].index).ok, false);
+    s.turnPhase = "roll";
+    nextRoll(s, p, 3);
+    rollDiceForPlayer(s, p);
+    assert.equal(buildHouseOnTile(s, p, group[1].index).ok, true);
+    assert.equal(buildHouseOnTile(s, p, group[2]?.index ?? group[0].index).ok, false);
+  });
+
   test("must build evenly and stops at level 5", () => {
     give(s, p, group);
     assert.equal(buildHouseOnTile(s, p, group[0].index).ok, true);
@@ -460,22 +479,43 @@ describe("jail and special tiles", () => {
     Math.random = realRandom;
   });
 
-  test("a prisoner who rolls no double stays, and pays bail after two failed turns", () => {
+  test("a prisoner gets three free tries at a double, then must pay bail", () => {
     const s = game();
     const p = s.players[0];
     p.position = JAIL_INDEX;
     p.inJail = true;
-    nextRoll(s, p, 7);
-    rollDiceForPlayer(s, p);
-    assert.equal(p.inJail, true);
-    assert.equal(p.position, JAIL_INDEX);
-    assert.equal(p.jailTurns, 1);
+    for (let i = 1; i <= JAIL_FREE_TRIES; i++) {
+      s.turnPhase = "roll";
+      nextRoll(s, p, 7);
+      rollDiceForPlayer(s, p);
+      assert.equal(p.inJail, true);
+      assert.equal(p.position, JAIL_INDEX);
+      assert.equal(p.jailTurns, i);
+      assert.equal(p.cash, START_CASH);
+    }
+    assert.equal(mustPayJailRelease(p), true);
 
-    p.jailTurns = 2;
-    nextRoll(s, p, 7);
-    rollDiceForPlayer(s, p);
+    s.turnPhase = "roll";
+    assert.equal(payJailRelease(s, p).ok, true);
     assert.equal(p.inJail, false);
-    assert.equal(p.cash, START_CASH - 50_000);
+    assert.equal(p.cash, START_CASH - JAIL_RELEASE_FEE);
+    assert.equal(s.turnPhase, "roll");
+  });
+
+  test("bail can be paid early, but not without the cash or outside the roll phase", () => {
+    const s = game();
+    const p = s.players[0];
+    p.position = JAIL_INDEX;
+    p.inJail = true;
+    s.turnPhase = "end_turn";
+    assert.equal(payJailRelease(s, p).ok, false);
+    s.turnPhase = "roll";
+    p.cash = JAIL_RELEASE_FEE - 1;
+    assert.equal(payJailRelease(s, p).ok, false);
+    assert.equal(p.inJail, true);
+    p.cash = JAIL_RELEASE_FEE;
+    assert.equal(payJailRelease(s, p).ok, true);
+    assert.equal(p.cash, 0);
   });
 
   test("a double frees a prisoner for free", () => {

@@ -2830,6 +2830,78 @@ export const useEndTurn = <TError = ErrorType<unknown>,
       return useMutation(getEndTurnMutationOptions(options), queryClient);
     }
 
+export const getPayJailReleaseUrl = (roomId: number,) => {
+
+
+
+
+  return `/api/rooms/${roomId}/jail/pay`
+}
+
+/**
+ * @summary Pay 200 000$ bail to leave jail at the start of the player's turn (required after three failed double rolls)
+ */
+export const payJailRelease = async (roomId: number, options?: Parameters<typeof customFetch>[1]): Promise<GameState> => {
+
+  return customFetch<GameState>(getPayJailReleaseUrl(roomId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPayJailReleaseMutationKey = () => ['payJailRelease'] as const;
+
+export const getPayJailReleaseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payJailRelease>>, TError,PayJailReleaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof payJailRelease>>, TError,PayJailReleaseMutationVariables, TContext> => {
+
+const mutationKey = getPayJailReleaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payJailRelease>>, PayJailReleaseMutationVariables> = (props) => {
+          const {roomId} = props ?? {};
+
+          return  payJailRelease(roomId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PayJailReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof payJailRelease>>>
+
+    export type PayJailReleaseMutationError = ErrorType<unknown>
+    export type PayJailReleaseMutationVariables = {roomId: number}
+
+    /** @summary Pay 200 000$ bail to leave jail at the start of the player's turn (required after three failed double rolls) */
+export const usePayJailRelease = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payJailRelease>>, TError,PayJailReleaseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof payJailRelease>>,
+        TError,
+        PayJailReleaseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPayJailReleaseMutationOptions(options), queryClient);
+    }
+
 export const getSurrenderRoomUrl = (roomId: number,) => {
 
 

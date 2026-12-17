@@ -28,6 +28,7 @@ import { TradeModal } from "@/components/game/trade-modal";
 import { MatchSummaryModal } from "@/components/game/match-summary-modal";
 import { useModeText } from "@/lib/modes";
 import { useActions } from "@/components/game/use-game-actions";
+import { JailRelease, JAIL_FREE_TRIES } from "@/components/game/jail-release";
 
 export default function Game() {
   const params = useParams<{ roomId: string }>();
@@ -262,7 +263,10 @@ export default function Game() {
               {t("start_match")}
             </RentoriaActionBtn>
           )}
-          {myTurn && !tokenMoving && g.turnPhase === "roll" && (
+          {myTurn && !tokenMoving && g.turnPhase === "roll" && mine?.inJail && (
+            <JailRelease mine={mine!} onPay={() => a.payJail.mutate({ roomId })} pending={a.payJail.isPending} />
+          )}
+          {myTurn && !tokenMoving && g.turnPhase === "roll" && !(mine?.inJail && mine.jailTurns >= JAIL_FREE_TRIES) && (
             <RentoriaActionBtn
               onClick={() => a.roll.mutate({ roomId })}
               pending={a.roll.isPending}

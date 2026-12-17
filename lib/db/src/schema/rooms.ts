@@ -111,6 +111,8 @@ export interface StoredRoomState {
   turnPhase: "waiting" | "roll" | "action" | "auction" | "event_card_choice" | "end_turn" | "finished";
   lastDice: number[];
   turnNumber: number;
+  /** Rolls made in the current turn: a double gives another roll, and with it another build. */
+  rollsThisTurn?: number;
   turnStartedAt?: string;
   /** When the match itself began (not when the room was created). */
   matchStartedAt?: string;
