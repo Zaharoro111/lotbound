@@ -7,13 +7,23 @@ import { AvatarArtwork } from "@/components/avatar-artwork";
 import { LEGENDARY_LEADER_SLUGS, LegendaryDrop } from "@/components/legendary-drop";
 import { errMsg } from "@/components/shell";
 import { useToast } from "@/hooks/use-toast";
-import { adminFetch } from "@/lib/admin-api";
+import { AdminApiError, adminFetch } from "@/lib/admin-api";
 import { useI18n } from "@/lib/i18n-context";
 import type { Lang } from "@/lib/i18n";
 import { LEADER_PREFIX, useAvatarLabel, useLeaderNames } from "@/lib/leaders";
 import { cn } from "@/lib/utils";
 
 const COST = 700;
+const BATCH = 10;
+
+const BATCH_TEXT: Record<Lang, { ten: string; progress: string; results: string; stopped: string }> = {
+  uk: { ten: "×10 за 7000", progress: "Скликаємо саміт", results: "Твій улов за 10 прокруток", stopped: "Зупинилися раніше" },
+  ru: { ten: "×10 за 7000", progress: "Созываем саммит", results: "Твой улов за 10 прокруток", stopped: "Остановились раньше" },
+  en: { ten: "×10 for 7000", progress: "Calling the summit", results: "Your haul from 10 spins", stopped: "Stopped early" },
+  he: { ten: "×10 ב־7000", progress: "מכנסים פסגה", results: "השלל שלך מ־10 סיבובים", stopped: "נעצר מוקדם" },
+  ka: { ten: "×10 — 7000", progress: "სამიტს ვიწვევთ", results: "შენი ნადავლი 10 ტრიალიდან", stopped: "ადრე შეჩერდა" },
+  "es-MX": { ten: "×10 por 7000", progress: "Convocando la cumbre", results: "Tu botín de 10 giros", stopped: "Se detuvo antes" },
+};
 
 const TEXT: Record<Lang, { kicker: string; title: string; desc: string; odds: string; spin: string; credits: string; now: string; former: string }> = {
   uk: { kicker: "Саміт у кишені", title: "Збери свою «Велику вісімку»… тисяч", desc: "Глави держав і урядів усіх країн — з 1988 року й до сьогодні. Справжні фото, жодних дипломатичних нот.", odds: "Рівні шанси для кожного лідера, якого ще немає", spin: "Скликати саміт за 700 кристалів", credits: "Автори й ліцензії фото", now: "Чинний", former: "Колишній" },
@@ -39,6 +49,9 @@ export function LeaderRoulette() {
   const [reel, setReel] = useState<Reel | null>(null);
   const [prize, setPrize] = useState<StoreItem | null>(null);
   const [legendary, setLegendary] = useState<string | null>(null);
+  const [batchDone, setBatchDone] = useState<number | null>(null);
+  const [batchResults, setBatchResults] = useState<StoreItem[] | null>(null);
+  const btx = BATCH_TEXT[lang] ?? BATCH_TEXT.en;
   const closeLegendary = useCallback(() => setLegendary(null), []);
   const requestId = useRef<string | null>(null);
 
@@ -55,12 +68,49 @@ export function LeaderRoulette() {
     onError: (e) => { requestId.current = null; toast({ title: errMsg(e), variant: "destructive" }); },
   });
 
-  const busy = spin.isPending || reel !== null;
+  const busy = spin.isPending || reel !== null || batchDone !== null;
   const start = () => {
     if (busy) return;
     requestId.current ??= crypto.randomUUID();
     setPrize(null);
+    setBatchResults(null);
     spin.mutate();
+  };
+
+  /** Ten ordinary spins one after another: each is its own idempotent request, so no duplicates and no double charge. */
+  const startTen = async () => {
+    if (busy) return;
+    setPrize(null);
+    setBatchResults(null);
+    setBatchDone(0);
+    const prizes: StoreItem[] = [];
+    let failure: string | null = null;
+    for (let i = 0; i < BATCH; i += 1) {
+      const id = crypto.randomUUID();
+      const once = () => adminFetch<{ prize: StoreItem; player: PlayerProfile }>("/store/leader-roulette/spin", { method: "POST", body: { requestId: id } });
+      try {
+        let result;
+        try {
+          result = await once();
+        } catch (e) {
+          // A dropped connection is retried once with the same request id, which never charges twice.
+          if (e instanceof AdminApiError && e.status < 500) throw e;
+          result = await once();
+        }
+        prizes.push(result.prize);
+        qc.setQueryData(getGetCurrentPlayerQueryKey(), result.player);
+        setBatchDone(i + 1);
+      } catch (e) {
+        failure = errMsg(e);
+        break;
+      }
+    }
+    setBatchDone(null);
+    void qc.invalidateQueries({ queryKey: getListStoreItemsQueryKey() });
+    if (prizes.length) setBatchResults(prizes);
+    if (failure) toast({ title: prizes.length ? `${btx.stopped}: ${failure}` : failure, variant: "destructive" });
+    const legend = prizes.find((p) => LEGENDARY_LEADER_SLUGS.has(p.slug));
+    if (legend) setLegendary(legend.slug);
   };
   const nameOf = (slug: string) => label({ slug, name: "" });
   const isCurrent = (slug: string) => names.data?.[slug.slice(LEADER_PREFIX.length)]?.[2] === 1;
@@ -81,6 +131,11 @@ export function LeaderRoulette() {
             className="gold-btn h-11 rounded-md px-6 font-bold disabled:opacity-50" data-testid="button-leader-roulette-spin"
             title={me && me.gems < COST ? t("not_enough_gems") : undefined}>
             {busy ? t("loading") : tx.spin}
+          </button>
+          <button type="button" onClick={() => void startTen()} disabled={busy || !me || me.gems < COST * BATCH || !names.data}
+            className="h-10 rounded-md border border-primary/60 bg-primary/10 px-5 text-sm font-bold text-primary transition-colors hover:bg-primary/20 disabled:opacity-50" data-testid="button-leader-roulette-spin-10"
+            title={me && me.gems < COST * BATCH ? t("not_enough_gems") : undefined}>
+            {batchDone !== null ? `${btx.progress} ${batchDone}/${BATCH}` : btx.ten}
           </button>
         </div>
       </div>
@@ -119,6 +174,28 @@ export function LeaderRoulette() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {batchResults && (
+        <div className="mt-5" data-testid="leader-roulette-batch-results">
+          <div className="mb-3 text-xs font-bold uppercase tracking-wider text-secondary">{btx.results}</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {batchResults.map((item, i) => {
+              const legend = LEGENDARY_LEADER_SLUGS.has(item.slug);
+              return (
+                <motion.div key={`${item.id}-${i}`}
+                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6, y: 14 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ delay: reduceMotion ? 0 : i * 0.12, type: "spring", stiffness: 260, damping: 18 }}
+                  className={cn("flex flex-col items-center gap-1.5 rounded-lg border bg-card/90 p-2.5 text-center", legend ? "border-primary shadow-[0_0_18px_rgba(245,197,24,0.55)]" : "border-border")}>
+                  <div className="h-14 w-14"><AvatarArtwork slug={item.slug} /></div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-secondary">{isCurrent(item.slug) ? tx.now : tx.former}</div>
+                  <div className="line-clamp-2 text-xs font-semibold leading-tight">{nameOf(item.slug)}</div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <AnimatePresence>
         {legendary && <LegendaryDrop key={legendary} slug={legendary} name={nameOf(legendary)} onClose={closeLegendary} />}
